@@ -30,6 +30,13 @@ Se der erro, tire um print e me mande.
 4. **Esqueci minha senha:** na tela de entrada, a pessoa digita o e-mail e clica em **Esqueci minha senha**. Chega um link; ao clicar, o app pede a nova senha.
 5. Ninguém digita senha no SQL nem recebe senha de outra pessoa.
 
+## Parte B2: perfis do celular (App 0.34, uma única vez)
+
+1. No SQL Editor, abra **New query**, cole o conteúdo de `006_perfis_celular.sql` e clique em **Run**. Não tem nada para trocar.
+2. Deve aparecer **"Success. No rows returned"**. Em **Table Editor** aparecem as tabelas novas `escala_publicada` e `divergencias`.
+3. No app, em **Perfis**, cadastre o **WhatsApp do RH** e libere os acessos com o nível certo (Operador de loja, Encarregado de setor ou Colaborador).
+4. Finalize a escala do mês (ou, se já estiver finalizada, use **Entrega > Publicar de novo no celular**) para ela aparecer no celular.
+
 ## Parte C: colocar o app no ar pelo GitHub Pages (5 minutos)
 
 1. Abra **github.com/fabiogoncalvessilva-cmd/Kostta-RH** e clique em **Settings** (engrenagem, no alto, à direita das abas).

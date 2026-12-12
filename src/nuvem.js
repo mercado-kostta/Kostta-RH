@@ -6,10 +6,12 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js';
 
 const CACHE = 'kostta-rh-v1';
-const NIVEL_PERFIL = { rh: 'editor', dir: 'diretoria', ger: 'gerente' };
+const NIVEL_PERFIL = { rh: 'editor', dir: 'diretoria', ger: 'gerente', op: 'gerente' };
+const CELULAR = ['enc', 'col'];        // Encarregado e Colaborador: só a escala publicada no celular
+const NIVEIS = ['rh', 'dir', 'ger', 'op', 'enc', 'col'];
 const REDE = ['lojas', 'ref', 'fer', 'turnos', 'contatos', 'evSeed'];
 const POR_COLAB = ['occ', 'he', 'aj', 'hdia']; // chaves "idColaborador|data"
-const FORA = ['usuarios', 'loja'];      // acessos vão para a tabela; loja é a escolha da tela
+const FORA = ['usuarios', 'loja', 'div']; // acessos e divergências têm tabela própria; loja é a escolha da tela
 
 // Aberto pelo link de "Esqueci minha senha"? (o Supabase limpa o endereço logo depois)
 const RECUPERAR = /type=recovery/.test(location.hash);
@@ -29,7 +31,42 @@ let acessosEnviados = '';
 let listaPedidos = [];       // contas criadas aguardando liberação (só o Gerente de RH vê)
 export const pedidos = (us = []) => listaPedidos.filter(p => !us.some(u => (u.email || '').toLowerCase() === p.email));
 export async function recusarPedido(email) { const { error } = await sb.from('pedidos_acesso').delete().eq('email', email); if (!error) listaPedidos = listaPedidos.filter(p => p.email !== email); return !error }
-let timer = null, gravando = false, pendente = null, aoRemoto = null;
+let timer = null, gravando = false, pendente = null, aoRemoto = null, aoDiv = null;
+
+/* ---------- escala publicada e divergências ---------- */
+let listaDiv = [];
+export const divergencias = () => listaDiv;
+export const quandoMudarDiv = cb => { aoDiv = cb };
+async function lerDiv() {
+  const { data, error } = await sb.from('divergencias').select('*').order('criado_em', { ascending: false }).limit(500);
+  if (error) return false;
+  const mudou = JSON.stringify(data) !== JSON.stringify(listaDiv);
+  listaDiv = data || [];
+  return mudou;
+}
+export async function novaDivergencia(d) {
+  const { error } = await sb.from('divergencias').insert({ ...d, criado_por_nome: acesso.nome || d.criado_por_nome || '' });
+  if (error) return false;
+  await lerDiv(); return true;
+}
+export async function resolverDivergencia(id, resposta) {
+  const { error } = await sb.from('divergencias').update({ status: 'resolvida', resposta, resolvido_em: new Date().toISOString(), resolvido_por: acesso.email }).eq('id', id);
+  if (error) return false;
+  await lerDiv(); return true;
+}
+// Ao finalizar: grava a escala de cada colaborador da loja no mês e tira quem saiu
+export async function publicar(lojaId, mes, linhas) {
+  if (!acesso || acesso.nivel !== 'rh') return 0;
+  for (let i = 0; i < linhas.length; i += 200) {
+    const { error } = await sb.from('escala_publicada').upsert(linhas.slice(i, i + 200).map(l => ({ ...l, publicado_em: new Date().toISOString() })));
+    if (error) throw error;
+  }
+  let q = sb.from('escala_publicada').delete().eq('loja_id', lojaId).eq('mes', mes);
+  if (linhas.length) q = q.not('func_id', 'in', '(' + linhas.map(l => '"' + l.func_id + '"').join(',') + ')');
+  const { error } = await q;
+  if (error) throw error;
+  return linhas.length;
+}
 
 /* ---------- dividir e juntar ---------- */
 export function dividir(S) {
@@ -282,14 +319,22 @@ function instalar() {
 }
 
 /* ---------- leitura ---------- */
+const semRh = () => acesso.nivel !== 'rh' && !(acesso.nivel === 'dir' && !acesso.loja_id);
+const paraUsuario = a => {
+  const u = { id: a.email, nome: a.nome, email: a.email, nivel: a.nivel, lojas: a.nivel === 'rh' ? 'all' : (a.loja_id || 'all') };
+  if (a.setor_id) u.setor = a.setor_id;
+  if (a.func_id) u.func = a.func_id;
+  return u;
+};
 async function lerTudo() {
   const nivel = acesso.nivel;
   const [r1, r2, r3, r4] = await Promise.all([
     sb.from('rede_dados').select('dados,atualizado_em').maybeSingle(),
-    nivel === 'ger' ? Promise.resolve({ data: null }) : sb.from('rh_dados').select('dados,atualizado_em').maybeSingle(),
+    semRh() ? Promise.resolve({ data: null }) : sb.from('rh_dados').select('dados,atualizado_em').maybeSingle(),
     sb.from('loja_dados').select('loja_id,dados,atualizado_em'),
-    nivel === 'rh' ? sb.from('acessos').select('email,nome,nivel,loja_id').order('nome') : Promise.resolve({ data: [acesso] })
+    nivel === 'rh' ? sb.from('acessos').select('email,nome,nivel,loja_id,setor_id,func_id').order('nome') : Promise.resolve({ data: [acesso] })
   ]);
+  await lerDiv();
   if (nivel === 'rh') { const pd = await sb.from('pedidos_acesso').select('email,nome,criado_em').order('criado_em'); listaPedidos = pd.data || [] }
   for (const r of [r1, r2, r3, r4]) if (r.error) throw r.error;
   if (!r1.data) return null;
@@ -298,10 +343,10 @@ async function lerTudo() {
   if (r2.data) { versao.rh = r2.data.atualizado_em; enviado.rh = JSON.stringify(r2.data.dados) }
   for (const l of r3.data || []) { lojas[l.loja_id] = l.dados; versao['loja:' + l.loja_id] = l.atualizado_em; enviado['loja:' + l.loja_id] = JSON.stringify(l.dados) }
   const S = juntar(r1.data.dados, r2.data ? r2.data.dados : {}, lojas);
-  S.usuarios = (r4.data || []).map(a => ({ id: a.email, nome: a.nome, email: a.email, nivel: a.nivel, lojas: a.nivel === 'ger' ? (a.loja_id || '') : 'all' }));
+  S.usuarios = (r4.data || []).map(paraUsuario);
   acessosEnviados = JSON.stringify(S.usuarios);
-  // gerente de loja só enxerga a própria loja
-  if (nivel === 'ger') S.lojas = (S.lojas || []).filter(l => l.id === acesso.loja_id);
+  // quem tem uma loja definida só enxerga essa loja
+  if (nivel !== 'rh' && acesso.loja_id) S.lojas = (S.lojas || []).filter(l => l.id === acesso.loja_id);
   return S;
 }
 
@@ -314,6 +359,7 @@ export async function iniciar(exemplo) {
   const semRede = () => {
     const cache = JSON.parse(localStorage.getItem(CACHE) || 'null');
     const a = JSON.parse(localStorage.getItem('kostta-acesso') || 'null');
+    if (session && a && CELULAR.includes(a.nivel)) { acesso = a; return import('./celular.js').then(m => m.abrirCelular(sb, a, true)) }
     if (!(session && cache && a)) return null;
     acesso = { ...a, nivel: a.nivel === 'rh' ? 'dir' : a.nivel }; // não grava sem conexão
     fecharTela();
@@ -330,13 +376,14 @@ export async function iniciar(exemplo) {
   if (RECUPERAR) { await novaSenha(); history.replaceState(null, '', location.pathname) }
   tela('<h1>Abrindo…</h1><p>Carregando os dados da nuvem.</p>');
   const email = (session.user.email || '').toLowerCase();
-  const { data: a, error } = await sb.from('acessos').select('email,nome,nivel,loja_id').eq('email', email).maybeSingle();
+  const { data: a, error } = await sb.from('acessos').select('email,nome,nivel,loja_id,setor_id,func_id').eq('email', email).maybeSingle();
   if (error) {
     if (falhaRede(error)) { const r = semRede(); if (r) return r }
     tela(`<h1>Erro ao abrir</h1><p>${error.message}</p><button id="nv-de-novo">Tentar de novo</button>`); q('#nv-de-novo').onclick = () => location.reload(); return new Promise(() => {});
   }
   if (!a) return aguardando(email, (session.user.user_metadata || {}).nome);
   acesso = a; localStorage.setItem('kostta-acesso', JSON.stringify(a));
+  if (CELULAR.includes(a.nivel)) { const m = await import('./celular.js'); return m.abrirCelular(sb, a) }
   let S;
   try { S = await lerTudo() } catch (e) {
     if (falhaRede(e)) { const r = semRede(); if (r) return r }
@@ -425,8 +472,11 @@ async function gravarAcessos(us, primeira) {
   const json = JSON.stringify(us);
   if (json === acessosEnviados) return;
   const antes = primeira ? [] : JSON.parse(acessosEnviados || '[]');
-  const valido = u => u.email && /^\S+@\S+\.\S+$/.test(u.email) && !/\.example$/i.test(u.email) && ['rh', 'dir', 'ger'].includes(u.nivel);
-  const linhas = us.filter(valido).map(u => ({ email: u.email.toLowerCase(), nome: u.nome || '', nivel: u.nivel, loja_id: u.nivel === 'ger' ? (u.lojas || null) : null }));
+  const valido = u => u.email && /^\S+@\S+\.\S+$/.test(u.email) && !/\.example$/i.test(u.email) && NIVEIS.includes(u.nivel);
+  const linhas = us.filter(valido).map(u => ({ email: u.email.toLowerCase(), nome: u.nome || '', nivel: u.nivel,
+    loja_id: u.nivel === 'rh' || !u.lojas || u.lojas === 'all' ? null : u.lojas,
+    setor_id: ['enc', 'col'].includes(u.nivel) ? (u.setor || null) : null,
+    func_id: u.nivel === 'col' ? (u.func || null) : null }));
   if (linhas.length) { const { error } = await sb.from('acessos').upsert(linhas); if (error) throw error }
   const liberados = listaPedidos.filter(p => linhas.some(l => l.email === p.email));
   for (const p of liberados) await recusarPedido(p.email);
@@ -439,9 +489,10 @@ async function gravarAcessos(us, primeira) {
 /* ---------- mudanças feitas por outra pessoa ---------- */
 async function conferirRemoto() {
   if (!acesso || gravando || pendente || !navigator.onLine) return;
+  if (await lerDiv() && aoDiv) aoDiv();
   const [a, b, c] = await Promise.all([
     sb.from('rede_dados').select('atualizado_em').maybeSingle(),
-    acesso.nivel === 'ger' ? Promise.resolve({ data: null }) : sb.from('rh_dados').select('atualizado_em').maybeSingle(),
+    semRh() ? Promise.resolve({ data: null }) : sb.from('rh_dados').select('atualizado_em').maybeSingle(),
     sb.from('loja_dados').select('loja_id,atualizado_em')
   ]);
   if (a.error || b.error || c.error) return;
