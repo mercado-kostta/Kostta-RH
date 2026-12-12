@@ -412,10 +412,12 @@ function dlgSalvar(depois){
 }
 function selo(){const v=versao();return v.st==='ok'?`Versão ${v.last.n} · finalizada em ${v.last.t}`:'Rascunho, não finalizada'}
 function folhaSetor(s){
-  const fs=ativos(s.id),days=perDays().map(d=>day(s,d)),L=loja(),last=days[days.length-1].d,ant=day(s,addD(days[0].d,-1));
-  return `<div class="sheet pb"><h2>Escala de trabalho · ${esc(s.nome)}</h2><p class="mut" style="margin:4px 0 14px">Kostta ${esc(L.nome)} · ${br(days[0].d)} a ${br(last)} · ${selo()}</p>
-  <div class="scroll"><table><thead><tr><th>Data</th><th>Dia</th>${fs.map(f=>`<th>${esc(f.nome)}</th>`).join('')}</tr></thead><tbody>
-  ${days.map((r,i)=>`<tr class="${r.fe?'ferrow':r.sun?'sunrow':''}"><td class="nw">${br(r.d)}${r.fe?`<br><b style="color:var(--red)">${esc(r.fe.nome)}</b>`:''}</td><td>${DOW[r.d.getDay()]}</td>${fs.map(f=>{const c=r.cells[f.id];return WORK.has(c.code)?`<td>${c.hor.split('-').reduce((a,v,i,arr)=>i%2?a:a+`<span class="h">${v} às ${arr[i+1]||''}</span>`,'')}${c.moved?'<span class="h" style="color:var(--red);font-size:12px">remanejado</span>':''}${S.aj[f.id+'|'+r.k]?'<span class="h" style="color:var(--red);font-size:12px">ajustado</span>':''}${(m=>m<LIM.inter*60?`<span class="h" style="color:var(--red);font-size:12px;font-weight:700">descanso de ${fmtMin(m)} (mín. ${LIM.inter}h)</span>`:'')(descanso(((i?days[i-1]:ant).cells[f.id]||{}).hor,c.hor))}</td>`:`<td class="off">${LBL[c.code]}</td>`}).join('')}</tr>`).join('')}
+  const fs=ativos(s.id),days=perDays().map(d=>day(s,d)),L=loja(),last=days[days.length-1].d,ant=day(s,addD(days[0].d,-1)),n=fs.length;
+  const fz=n<=4?13:n<=5?12:n<=7?11:10,pais=n>7;
+  const hrs=h=>h.split('-').reduce((a,v,i,arr)=>i%2?a:a+`<span class="h">${v} às ${arr[i+1]||''}</span>`,'');
+  return `${pais?'<style>@page{size:A4 landscape;margin:10mm}</style>':'<style>@page{size:A4;margin:10mm}</style>'}<div class="sheet pb fst" style="--fz:${fz}px"><h2>Escala de trabalho · ${esc(s.nome)}</h2><p class="mut" style="margin:2px 0 10px">Kostta ${esc(L.nome)} · ${br(days[0].d)} a ${br(last)} · ${selo()}</p><p class="fst-leg">Barra à esquerda do horário: <i class="tu-A"></i>Abertura <i class="tu-I"></i>Intermediário <i class="tu-F"></i>Fechamento · fundo cinza: domingo · fundo rosa: feriado · linha grossa: começo da semana</p>
+  <div class="scroll"><table><colgroup><col class="cd"><col class="cw">${fs.map(()=>'<col>').join('')}</colgroup><thead><tr><th>Data</th><th>Dia</th>${fs.map(f=>`<th>${esc(f.nome)}</th>`).join('')}</tr></thead><tbody>
+  ${days.map((r,i)=>`<tr class="${r.fe?'ferrow':r.sun?'sunrow':''}${r.d.getDay()===1&&i?' wk':''}"><td class="nw dt"><b>${brs(r.d)}</b>${r.fe?`<small>${esc(r.fe.nome)}</small>`:''}</td><td class="dw">${DOW[r.d.getDay()]}</td>${fs.map(f=>{const c=r.cells[f.id];return WORK.has(c.code)?`<td class="tu-${c.code}">${hrs(c.hor)}${c.moved?'<span class="tg">remanejado</span>':''}${S.aj[f.id+'|'+r.k]?'<span class="tg">ajustado</span>':''}${(m=>m<LIM.inter*60?`<span class="tg">descanso de ${fmtMin(m)} (mín. ${LIM.inter}h)</span>`:'')(descanso(((i?days[i-1]:ant).cells[f.id]||{}).hor,c.hor))}</td>`:`<td class="off">${LBL[c.code]}</td>`}).join('')}</tr>`).join('')}
   </tbody></table></div></div>`;
 }
 function folhaColab(f){
@@ -767,7 +769,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.34',data:'12/12/2026',base:'Protótipo v29',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.35',data:'12/12/2026',base:'Protótipo v31',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
