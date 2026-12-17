@@ -293,6 +293,32 @@ textarea{width:100%;min-height:150px;font-size:15px}
 .sheet td .h{white-space:nowrap;display:block}
 @media(max-width:900px){.brow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.brow>div.sec{grid-column:1/-1;padding-bottom:4px}.brow.hd{display:none}.brow>div[data-l]::before{content:attr(data-l);display:block;font-size:13px;color:var(--mut);font-weight:600;margin-bottom:4px}}
 @media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.cal>div{min-height:72px;padding:4px 3px 4px 8px;font-size:12px;overflow:hidden}.cal .hh{white-space:normal}.cal .full,.cal .fn{display:none}.cal .cod{display:inline}.fg,.opts{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}table.g .nm{min-width:120px;max-width:130px}.brand small{display:none}}
+.fed{margin-top:8px;max-height:78vh;overflow:auto;border:1px solid #c9c9c9}
+.fed table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.fed col.cd{width:70px}.fed col.cw{width:58px}.fed col.ccov{width:58px}
+.fed th,.fed td{font-size:13px;line-height:1.3;padding:4px 6px;border-right:1px solid #c9c9c9;border-bottom:1px solid #c9c9c9;vertical-align:top;text-align:left;background:#fff}
+.fed thead th{position:sticky;top:0;z-index:2;background:#1b1b1b;color:#fff;font-weight:700;border-color:#3a3a3a;vertical-align:bottom;overflow-wrap:anywhere}
+.fed thead th small{display:block;white-space:normal;font-weight:500;font-size:11px;color:#cfcfcf;line-height:1.25}
+.fed .sd{position:sticky;left:0;z-index:1}.fed .sw{position:sticky;left:70px;z-index:1;border-right:2px solid #1b1b1b}
+.fed thead .sd,.fed thead .sw{z-index:3}
+.fed td.dt b{display:block}.fed td.dt small{display:block;color:var(--red);font-weight:700;font-size:11px;line-height:1.2}.fed td.dt[data-act]{cursor:pointer}
+.fed td.dw{color:var(--mut)}.fed td.dw small{display:block;font-size:10px;line-height:1.2;margin-top:2px}
+.fed tr.wk td{border-top:2px solid #555}
+.fed tr.sunrow td{background:#efefef}.fed tr.ferrow td{background:#fde8ec}
+.fed tr.hoje td.sd b{text-decoration:underline 3px var(--red);text-underline-offset:3px}
+.fed td.off{color:#777;font-size:12px}.fed td.off.aus{color:var(--red);font-weight:700}
+.fed td.tu-A{box-shadow:inset 4px 0 #f5c12e}.fed td.tu-I{box-shadow:inset 4px 0 #8fb8ef}.fed td.tu-F{box-shadow:inset 4px 0 #1f2c55}
+.fed td.fc{padding-left:10px}.fed td[data-act=cell]{cursor:pointer}.fed td[data-act=cell]:hover,.fed td[data-act=cell]:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.fed td.aj{outline:2px dashed #999;outline-offset:-4px}
+.fed td.rk{background-image:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--warn) 45%,transparent) 6px 9px)}
+.fed td .h{display:block;white-space:nowrap}
+.fed td .tg{display:block;color:var(--red);font-weight:700;font-size:11px;line-height:1.2}
+.fed th.cvh{font-size:12px;text-align:center}.fed .c1{border-left:2px solid #1b1b1b}
+.fed td.cv{text-align:center;vertical-align:middle;color:var(--mut)}
+.fed td.cv.bad{background:var(--red);color:#fff;font-weight:800}.fed td.cv.gap{cursor:pointer}.fed td.cv.gap.nosug{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.35) 5px 8px)}.fed td.cv.gap.ult{outline:2px dashed #fff;outline-offset:-4px}
+.fed td.cv.risk{background:color-mix(in srgb,var(--warn) 35%,#fff);color:var(--ink);font-weight:700}
+.lay{display:inline-flex;margin-right:10px}.lay .seg{min-height:40px;padding:6px 12px;font-size:14px}
+.fed-leg{margin:6px 0 10px;font-size:12px}
 .fst table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .fst col.cd{width:74px}.fst col.cw{width:42px}
 .sheet.fst table th,.sheet.fst table td{font-size:var(--fz);line-height:1.3;padding:4px 6px;border:1px solid #c9c9c9;vertical-align:top}
