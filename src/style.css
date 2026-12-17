@@ -293,6 +293,7 @@ textarea{width:100%;min-height:150px;font-size:15px}
 .sheet td .h{white-space:nowrap;display:block}
 @media(max-width:900px){.brow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.brow>div.sec{grid-column:1/-1;padding-bottom:4px}.brow.hd{display:none}.brow>div[data-l]::before{content:attr(data-l);display:block;font-size:13px;color:var(--mut);font-weight:600;margin-bottom:4px}}
 @media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.cal>div{min-height:72px;padding:4px 3px 4px 8px;font-size:12px;overflow:hidden}.cal .hh{white-space:normal}.cal .full,.cal .fn{display:none}.cal .cod{display:inline}.fg,.opts{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}table.g .nm{min-width:120px;max-width:130px}.brand small{display:none}}
+#tabs a[hidden]{display:none!important}
 .fed{margin-top:8px;max-height:78vh;overflow:auto;border:1px solid #c9c9c9}
 .fed table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 .fed col.cd{width:70px}.fed col.cw{width:58px}.fed col.ccov{width:58px}
