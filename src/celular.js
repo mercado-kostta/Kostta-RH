@@ -88,6 +88,10 @@ export async function abrirCelular(sb, acesso, offline = false) {
     U.aviso = 'Sem conexão: mostrando a última escala vista neste celular.';
   };
   if (offline) doCache(); else { try { await ler() } catch (e) { doCache() } }
+  // A Gerência de RH pode tirar do perfil a opção de sinalizar divergência (Perfis > permissões)
+  let podeDiv = true;
+  try { const c = JSON.parse(localStorage.getItem(CACHE + '-perm') || 'null'); if (c && c.email === acesso.email) podeDiv = c.cel_div !== false } catch (e) {}
+  if (!offline) { try { const { data, error } = await sb.rpc('minhas_permissoes'); if (!error && data) { podeDiv = data.cel_div !== false; localStorage.setItem(CACHE + '-perm', JSON.stringify({ email: acesso.email, cel_div: podeDiv })) } } catch (e) {} }
 
   const meses = () => [...new Set(linhas.map(l => l.mes))].sort();
   const escolherMes = () => {
@@ -131,7 +135,7 @@ export async function abrirCelular(sb, acesso, offline = false) {
     const resp = minhas.filter(d => d.status !== 'aberta' && d.resolvido_em && Date.now() - new Date(d.resolvido_em) < 7 * 864e5).length;
     const avisoResp = resp ? `<div class="cel-aviso" style="border-color:#1f9d55;background:#eef8f1">O RH respondeu ${resp > 1 ? resp + ' divergências' : 'a sua divergência'}. <button class="cel-ir" id="cel-ir" style="background:none;border:0;font:inherit;font-weight:700;text-decoration:underline;padding:0">Ver resposta</button></div>` : '';
     raiz.innerHTML = top + `<div class="cel-sec">${U.aviso ? `<div class="cel-aviso">${esc(U.aviso)}</div>` : ''}${avisoResp}${corpo}<div id="cel-divs"></div>${lista}</div>` +
-      (D ? `<div class="cel-fixo"><button class="cel-btn" id="cel-div">Sinalizar divergência</button></div>` : '');
+      (D && podeDiv ? `<div class="cel-fixo"><button class="cel-btn" id="cel-div">Sinalizar divergência</button></div>` : '');
     raiz.querySelector('#cel-sair').onclick = async () => { await sb.auth.signOut(); localStorage.removeItem('kostta-acesso'); localStorage.removeItem(CACHE); location.reload() };
     raiz.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { U.mes = ms[i + Number(b.dataset.m)]; desenhar(); scrollTo(0, 0) });
     const sf = raiz.querySelector('#cel-func'); if (sf) sf.onchange = () => { U.func = sf.value; desenhar() };

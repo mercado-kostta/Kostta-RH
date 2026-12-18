@@ -84,7 +84,7 @@ select:focus-visible,input:focus-visible,button:focus-visible,textarea:focus-vis
 .t-br{background:var(--brand);color:#111}
 table.perm th[scope=row]{font-weight:600;max-width:22ch}
 table.perm td{font-size:14px}
-table.perm td.pk{font-weight:700}
+table.perm td.pk{font-weight:700}table.perm tr.pg th{background:var(--soft);font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding-top:10px}table.perm td.pc{white-space:nowrap}table.perm label.pchk{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}table.perm label.pchk input{width:18px;height:18px;accent-color:var(--brand);margin:0;cursor:pointer}table.perm label.pchk input:disabled{cursor:default}table.perm label.pchk.off span{color:var(--mut);font-weight:500}table.perm td.fix{color:var(--mut)}table.perm tbody th[scope=row]{max-width:36ch}
 @media(max-width:600px){.mcal>div{min-height:60px;padding:3px}.mcal .ev{font-size:10px;padding:1px 3px}}
 .vazio{border:1px dashed var(--line);padding:28px;margin:16px 0 20px;max-width:640px}.vazio h2{margin:0 0 6px;font-size:24px}.vazio p{color:var(--mut);margin:0 0 14px}
 .dados section{border-top:1px solid var(--line);padding:12px 0}.dados h3{margin:0 0 4px;font-size:16px}.dados p{margin:0 0 8px;font-size:14px}.dados .ctl{gap:8px;flex-wrap:wrap}.dados .perigo h3{color:var(--red)}.dados .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:8px}
@@ -95,7 +95,7 @@ table.perm td.pk{font-weight:700}
 .btn.sm{min-height:36px;padding:4px 10px;font-size:14px}
 .btn.red{background:var(--red);border-color:var(--red);color:#fff}
 .link{background:none;border:0;padding:6px 0;color:var(--ink);text-decoration:underline;cursor:pointer;font-size:14px;min-height:36px}
-body.ro [data-edit]{display:none!important}
+.np{display:none!important}
 main{padding-block:32px 64px}
 .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin-bottom:18px}
 .head p{margin:6px 0 0;color:var(--mut);max-width:62ch}

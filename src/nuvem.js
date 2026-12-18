@@ -6,10 +6,13 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js';
 
 const CACHE = 'kostta-rh-v1';
-const NIVEL_PERFIL = { rh: 'editor', dir: 'diretoria', ger: 'gerente', op: 'gerente' };
+const NIVEL_PERFIL = { rh: 'editor', dir: 'diretoria', ger: 'gerente', op: 'operador' };
 const CELULAR = ['enc', 'col'];        // Encarregado e Colaborador: só a escala publicada no celular
 const NIVEIS = ['rh', 'dir', 'ger', 'op', 'enc', 'col'];
-const REDE = ['lojas', 'ref', 'fer', 'turnos', 'contatos', 'evSeed'];
+const REDE = ['lojas', 'ref', 'fer', 'turnos', 'contatos', 'evSeed', 'perm'];
+// Permissões que gravam os dados da loja (o banco confere de novo: 007_permissoes.sql)
+const GRAVA = ['escala_aj', 'finalizar', 'cad_ed', 'cand_ed', 'exp'];
+const podeGravar = S => acesso && !acesso.offline && (acesso.nivel === 'rh' || (['dir', 'ger', 'op'].includes(acesso.nivel) && GRAVA.some(k => ((S.perm || {})[acesso.nivel] || {})[k])));
 const POR_COLAB = ['occ', 'he', 'aj', 'hdia']; // chaves "idColaborador|data"
 const FORA = ['usuarios', 'loja', 'div']; // acessos e divergências têm tabela própria; loja é a escolha da tela
 
@@ -56,7 +59,7 @@ export async function resolverDivergencia(id, resposta) {
 }
 // Ao finalizar: grava a escala de cada colaborador da loja no mês e tira quem saiu
 export async function publicar(lojaId, mes, linhas) {
-  if (!acesso || acesso.nivel !== 'rh') return 0;
+  if (!acesso || !['rh', 'dir', 'ger', 'op'].includes(acesso.nivel)) return 0;
   for (let i = 0; i < linhas.length; i += 200) {
     const { error } = await sb.from('escala_publicada').upsert(linhas.slice(i, i + 200).map(l => ({ ...l, publicado_em: new Date().toISOString() })));
     if (error) throw error;
@@ -114,6 +117,8 @@ export function juntar(rede, rh, lojas) {
     }
   }
   for (const k of POR_COLAB) S[k] = S[k] || {};
+  // histórico do RH e das lojas juntos, do mais recente para o mais antigo
+  if (Array.isArray(S.hist)) { const ch = h => { const m = /^(\d\d)\/(\d\d)\/(\d{4}) ?(\d\d:\d\d)?/.exec(h && h.t || ''); return m ? m[3] + m[2] + m[1] + (m[4] || '') : '' }; S.hist = S.hist.map((h, i) => [ch(h), i, h]).sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[1] - b[1]).map(x => x[2]) }
   return S;
 }
 
@@ -361,7 +366,7 @@ export async function iniciar(exemplo) {
     const a = JSON.parse(localStorage.getItem('kostta-acesso') || 'null');
     if (session && a && CELULAR.includes(a.nivel)) { acesso = a; return import('./celular.js').then(m => m.abrirCelular(sb, a, true)) }
     if (!(session && cache && a)) return null;
-    acesso = { ...a, nivel: a.nivel === 'rh' ? 'dir' : a.nivel }; // não grava sem conexão
+    acesso = { ...a, nivel: a.nivel === 'rh' ? 'dir' : a.nivel, offline: true }; // não grava sem conexão
     fecharTela();
     status('Sem conexão: mostrando a última cópia deste aparelho, só para consulta. Abra de novo quando a internet voltar.', 'aviso');
     addEventListener('online', () => status('A conexão voltou. Feche e abra o app para atualizar e voltar a editar.', 'aviso'));
@@ -410,7 +415,7 @@ export const quandoMudarFora = cb => { aoRemoto = cb };
 
 /* ---------- gravação ---------- */
 export function salvar(S) {
-  if (!ativo || !acesso || acesso.nivel !== 'rh') return;
+  if (!ativo || !podeGravar(S)) return;
   agendar(S);
 }
 function agendar(S) {
@@ -425,9 +430,12 @@ async function gravarAgora(S, primeira = false) {
   gravando = true; pendente = null;
   try {
     const { rede, rh, lojas } = dividir(S);
-    await gravarDoc('rede', 'rede_dados', { id: 'rede' }, rede, primeira);
-    await gravarDoc('rh', 'rh_dados', { id: 'rh' }, rh, primeira);
-    for (const [id, d] of Object.entries(lojas)) await gravarDoc('loja:' + id, 'loja_dados', { loja_id: id }, d, primeira);
+    const rhGrava = acesso.nivel === 'rh';
+    // outros perfis com permissão gravam só os dados das lojas que já existem e que eles veem
+    if (rhGrava) await gravarDoc('rede', 'rede_dados', { id: 'rede' }, rede, primeira);
+    if (rhGrava) await gravarDoc('rh', 'rh_dados', { id: 'rh' }, rh, primeira);
+    for (const [id, d] of Object.entries(lojas)) if (rhGrava || versao['loja:' + id]) await gravarDoc('loja:' + id, 'loja_dados', { loja_id: id }, d, primeira);
+    if (!rhGrava) { status('Salvo na nuvem às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })); return }
     // lojas excluídas no app (o banco guarda uma cópia no histórico)
     for (const k of Object.keys(enviado)) {
       if (!k.startsWith('loja:')) continue;
