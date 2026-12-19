@@ -6,10 +6,15 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js';
 
 const CACHE = 'kostta-rh-v1';
+// O perfil Operador de loja saiu (App 0.39): quem ainda estiver como op entra como Gerente de loja.
 const NIVEL_PERFIL = { rh: 'editor', dir: 'diretoria', ger: 'gerente', op: 'gerente' };
 const CELULAR = ['enc', 'col'];        // Encarregado e Colaborador: só a escala publicada no celular
 const NIVEIS = ['rh', 'dir', 'ger', 'op', 'enc', 'col'];
-const REDE = ['lojas', 'ref', 'fer', 'turnos', 'contatos', 'evSeed'];
+// horarios: um quadro de horários só, para todas as lojas (App 0.39)
+const REDE = ['lojas', 'ref', 'fer', 'turnos', 'horarios', 'contatos', 'evSeed', 'perm'];
+// Permissões que gravam os dados da loja (o banco confere de novo: 007_permissoes.sql)
+const GRAVA = ['escala_aj', 'finalizar', 'cad_ed', 'cand_ed', 'exp', 'hx'];
+const podeGravar = S => acesso && !acesso.offline && (acesso.nivel === 'rh' || (['dir', 'ger', 'op'].includes(acesso.nivel) && GRAVA.some(k => ((S.perm || {})[acesso.nivel] || {})[k])));
 const POR_COLAB = ['occ', 'he', 'aj', 'hdia']; // chaves "idColaborador|data"
 const FORA = ['usuarios', 'loja', 'div']; // acessos e divergências têm tabela própria; loja é a escolha da tela
 
@@ -24,7 +29,16 @@ const sb = ativo ? createClient(SUPABASE_URL, SUPABASE_CHAVE, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
 }) : null;
 
-let acesso = null;            // { email, nome, nivel, loja_id }
+let acesso = null;            // { email, nome, nivel, loja_id, lojas }
+// Várias lojas por acesso (App 0.41): coluna lojas (008_varias_lojas.sql). Sem ela, segue com uma loja só.
+let temLojas = true;
+const CAMPOS = 'email,nome,nivel,loja_id,setor_id,func_id';
+async function lerAcessos(montar) {
+  if (temLojas) { const r = await montar(CAMPOS + ',lojas'); if (!r.error || !/lojas/.test(r.error.message || '')) return r; temLojas = false }
+  return montar(CAMPOS);
+}
+// Lojas que o acesso vê: null = todas
+const lojasDo = a => a.nivel === 'rh' ? null : (Array.isArray(a.lojas) && a.lojas.length ? a.lojas : a.loja_id ? [a.loja_id] : null);
 const enviado = {};           // última versão gravada de cada documento (JSON)
 const versao = {};            // atualizado_em visto de cada documento
 let acessosEnviados = '';
@@ -56,7 +70,7 @@ export async function resolverDivergencia(id, resposta) {
 }
 // Ao finalizar: grava a escala de cada colaborador da loja no mês e tira quem saiu
 export async function publicar(lojaId, mes, linhas) {
-  if (!acesso || acesso.nivel !== 'rh') return 0;
+  if (!acesso || !['rh', 'dir', 'ger', 'op'].includes(acesso.nivel)) return 0;
   for (let i = 0; i < linhas.length; i += 200) {
     const { error } = await sb.from('escala_publicada').upsert(linhas.slice(i, i + 200).map(l => ({ ...l, publicado_em: new Date().toISOString() })));
     if (error) throw error;
@@ -114,6 +128,8 @@ export function juntar(rede, rh, lojas) {
     }
   }
   for (const k of POR_COLAB) S[k] = S[k] || {};
+  // histórico do RH e das lojas juntos, do mais recente para o mais antigo
+  if (Array.isArray(S.hist)) { const ch = h => { const m = /^(\d\d)\/(\d\d)\/(\d{4}) ?(\d\d:\d\d)?/.exec(h && h.t || ''); return m ? m[3] + m[2] + m[1] + (m[4] || '') : '' }; S.hist = S.hist.map((h, i) => [ch(h), i, h]).sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[1] - b[1]).map(x => x[2]) }
   return S;
 }
 
@@ -267,7 +283,7 @@ function importar(exemplo, nome) {
   return new Promise(resolve => {
     const ver = (msg = '') => {
       tela(`<h1>Configuração inicial</h1><p>Bem-vindo${nome ? ', ' + nome.split(' ')[0] : ''}! O Kostta RH ainda não tem cadastros. Escolha como começar:</p>
-        <input type="file" id="nv-arq" accept=".json,application/json" hidden>
+        <input type="file" id="nv-arq" hidden>
         <button id="nv-imp">Carregar arquivo de dados</button>
         <small style="margin:-2px 0 14px">Arquivo do Kostta RH (.json) com lojas, setores, colaboradores e escalas.</small>
         <p class="nv-erro">${msg}</p>
@@ -277,7 +293,7 @@ function importar(exemplo, nome) {
       q('#nv-arq').onchange = async () => {
         const f = q('#nv-arq').files[0]; if (!f) return;
         try {
-          const d = JSON.parse(await f.text());
+          const d = JSON.parse(String(await f.text()).replace(/^\uFEFF/, '').trim());
           if (!d || !Array.isArray(d.lojas)) throw new Error('formato');
           resolve(d);
         } catch (e) { ver('Este arquivo não é um arquivo de dados do Kostta RH (.json).') }
@@ -319,9 +335,9 @@ function instalar() {
 }
 
 /* ---------- leitura ---------- */
-const semRh = () => acesso.nivel !== 'rh' && !(acesso.nivel === 'dir' && !acesso.loja_id);
+const semRh = () => acesso.nivel !== 'rh' && !(acesso.nivel === 'dir' && !lojasDo(acesso));
 const paraUsuario = a => {
-  const u = { id: a.email, nome: a.nome, email: a.email, nivel: a.nivel, lojas: a.nivel === 'rh' ? 'all' : (a.loja_id || 'all') };
+  const ls = lojasDo(a), u = { id: a.email, nome: a.nome, email: a.email, nivel: a.nivel, lojas: !ls ? 'all' : ls.length > 1 ? ls : ls[0] };
   if (a.setor_id) u.setor = a.setor_id;
   if (a.func_id) u.func = a.func_id;
   return u;
@@ -332,7 +348,7 @@ async function lerTudo() {
     sb.from('rede_dados').select('dados,atualizado_em').maybeSingle(),
     semRh() ? Promise.resolve({ data: null }) : sb.from('rh_dados').select('dados,atualizado_em').maybeSingle(),
     sb.from('loja_dados').select('loja_id,dados,atualizado_em'),
-    nivel === 'rh' ? sb.from('acessos').select('email,nome,nivel,loja_id,setor_id,func_id').order('nome') : Promise.resolve({ data: [acesso] })
+    nivel === 'rh' ? lerAcessos(c => sb.from('acessos').select(c).order('nome')) : Promise.resolve({ data: [acesso] })
   ]);
   await lerDiv();
   if (nivel === 'rh') { const pd = await sb.from('pedidos_acesso').select('email,nome,criado_em').order('criado_em'); listaPedidos = pd.data || [] }
@@ -346,7 +362,7 @@ async function lerTudo() {
   S.usuarios = (r4.data || []).map(paraUsuario);
   acessosEnviados = JSON.stringify(S.usuarios);
   // quem tem uma loja definida só enxerga essa loja
-  if (nivel !== 'rh' && acesso.loja_id) S.lojas = (S.lojas || []).filter(l => l.id === acesso.loja_id);
+  const vis = lojasDo(acesso); if (vis) S.lojas = (S.lojas || []).filter(l => vis.includes(l.id));
   return S;
 }
 
@@ -361,7 +377,7 @@ export async function iniciar(exemplo) {
     const a = JSON.parse(localStorage.getItem('kostta-acesso') || 'null');
     if (session && a && CELULAR.includes(a.nivel)) { acesso = a; return import('./celular.js').then(m => m.abrirCelular(sb, a, true)) }
     if (!(session && cache && a)) return null;
-    acesso = { ...a, nivel: a.nivel === 'rh' ? 'dir' : a.nivel }; // não grava sem conexão
+    acesso = { ...a, nivel: a.nivel === 'rh' ? 'dir' : a.nivel, offline: true }; // não grava sem conexão
     fecharTela();
     status('Sem conexão: mostrando a última cópia deste aparelho, só para consulta. Abra de novo quando a internet voltar.', 'aviso');
     addEventListener('online', () => status('A conexão voltou. Feche e abra o app para atualizar e voltar a editar.', 'aviso'));
@@ -376,12 +392,13 @@ export async function iniciar(exemplo) {
   if (RECUPERAR) { await novaSenha(); history.replaceState(null, '', location.pathname) }
   tela('<h1>Abrindo…</h1><p>Carregando os dados da nuvem.</p>');
   const email = (session.user.email || '').toLowerCase();
-  const { data: a, error } = await sb.from('acessos').select('email,nome,nivel,loja_id,setor_id,func_id').eq('email', email).maybeSingle();
+  const { data: a, error } = await lerAcessos(c => sb.from('acessos').select(c).eq('email', email).maybeSingle());
   if (error) {
     if (falhaRede(error)) { const r = semRede(); if (r) return r }
     tela(`<h1>Erro ao abrir</h1><p>${error.message}</p><button id="nv-de-novo">Tentar de novo</button>`); q('#nv-de-novo').onclick = () => location.reload(); return new Promise(() => {});
   }
   if (!a) return aguardando(email, (session.user.user_metadata || {}).nome);
+  if (a.nivel === 'op') a.nivel = 'ger';
   acesso = a; localStorage.setItem('kostta-acesso', JSON.stringify(a));
   if (CELULAR.includes(a.nivel)) { const m = await import('./celular.js'); return m.abrirCelular(sb, a) }
   let S;
@@ -410,7 +427,7 @@ export const quandoMudarFora = cb => { aoRemoto = cb };
 
 /* ---------- gravação ---------- */
 export function salvar(S) {
-  if (!ativo || !acesso || acesso.nivel !== 'rh') return;
+  if (!ativo || !podeGravar(S)) return;
   agendar(S);
 }
 function agendar(S) {
@@ -425,9 +442,14 @@ async function gravarAgora(S, primeira = false) {
   gravando = true; pendente = null;
   try {
     const { rede, rh, lojas } = dividir(S);
-    await gravarDoc('rede', 'rede_dados', { id: 'rede' }, rede, primeira);
-    await gravarDoc('rh', 'rh_dados', { id: 'rh' }, rh, primeira);
-    for (const [id, d] of Object.entries(lojas)) await gravarDoc('loja:' + id, 'loja_dados', { loja_id: id }, d, primeira);
+    const rhGrava = acesso.nivel === 'rh';
+    // Antes de o RH abrir a versão nova, o quadro de horários ainda está nas lojas: quem não é RH mantém a cópia lá.
+    if (!rhGrava) { let temRede = false; try { temRede = 'horarios' in JSON.parse(enviado.rede || '{}') } catch (e) {} if (!temRede) for (const d of Object.values(lojas)) d.horarios = S.horarios || [] }
+    // outros perfis com permissão gravam só os dados das lojas que já existem e que eles veem
+    if (rhGrava) await gravarDoc('rede', 'rede_dados', { id: 'rede' }, rede, primeira);
+    if (rhGrava) await gravarDoc('rh', 'rh_dados', { id: 'rh' }, rh, primeira);
+    for (const [id, d] of Object.entries(lojas)) if (rhGrava || versao['loja:' + id]) await gravarDoc('loja:' + id, 'loja_dados', { loja_id: id }, d, primeira);
+    if (!rhGrava) { status('Salvo na nuvem às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })); return }
     // lojas excluídas no app (o banco guarda uma cópia no histórico)
     for (const k of Object.keys(enviado)) {
       if (!k.startsWith('loja:')) continue;
@@ -473,8 +495,11 @@ async function gravarAcessos(us, primeira) {
   if (json === acessosEnviados) return;
   const antes = primeira ? [] : JSON.parse(acessosEnviados || '[]');
   const valido = u => u.email && /^\S+@\S+\.\S+$/.test(u.email) && !/\.example$/i.test(u.email) && NIVEIS.includes(u.nivel);
+  const varias = us.some(u => Array.isArray(u.lojas) && u.lojas.length > 1);
+  if (varias && !temLojas) throw new Error('para dar acesso a mais de uma loja, rode uma vez o 008_varias_lojas.sql no Supabase');
   const linhas = us.filter(valido).map(u => ({ email: u.email.toLowerCase(), nome: u.nome || '', nivel: u.nivel,
-    loja_id: u.nivel === 'rh' || !u.lojas || u.lojas === 'all' ? null : u.lojas,
+    loja_id: u.nivel === 'rh' || !u.lojas || u.lojas === 'all' ? null : Array.isArray(u.lojas) ? u.lojas[0] : u.lojas,
+    ...(temLojas ? { lojas: u.nivel !== 'rh' && Array.isArray(u.lojas) && u.lojas.length > 1 ? u.lojas : null } : {}),
     setor_id: ['enc', 'col'].includes(u.nivel) ? (u.setor || null) : null,
     func_id: u.nivel === 'col' ? (u.func || null) : null }));
   if (linhas.length) { const { error } = await sb.from('acessos').upsert(linhas); if (error) throw error }

@@ -37,6 +37,12 @@ Se der erro, tire um print e me mande.
 3. No app, em **Perfis**, cadastre o **WhatsApp do RH** e libere os acessos com o nível certo (Operador de loja, Encarregado de setor ou Colaborador).
 4. Finalize a escala do mês (ou, se já estiver finalizada, use **Entrega > Publicar de novo no celular**) para ela aparecer no celular.
 
+## Parte B3: permissões editáveis dos perfis (App 0.38, uma única vez)
+
+1. No SQL Editor, abra **New query**, cole o conteúdo de `007_permissoes.sql` e clique em **Run**. Não tem nada para trocar. (O `006` precisa ter sido rodado antes.)
+2. Deve aparecer **"Success. No rows returned"**.
+3. No app, em **Cadastros e ajustes > Perfis**, marque o que cada perfil pode fazer. A partir daí o banco também confere essa tabela antes de aceitar uma alteração feita por Diretoria, Gerente ou Operador de loja.
+
 ## Parte C: colocar o app no ar pelo GitHub Pages (5 minutos)
 
 1. Abra **github.com/fabiogoncalvessilva-cmd/Kostta-RH** e clique em **Settings** (engrenagem, no alto, à direita das abas).
