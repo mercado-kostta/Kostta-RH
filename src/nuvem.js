@@ -29,7 +29,16 @@ const sb = ativo ? createClient(SUPABASE_URL, SUPABASE_CHAVE, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
 }) : null;
 
-let acesso = null;            // { email, nome, nivel, loja_id }
+let acesso = null;            // { email, nome, nivel, loja_id, lojas }
+// Várias lojas por acesso (App 0.41): coluna lojas (008_varias_lojas.sql). Sem ela, segue com uma loja só.
+let temLojas = true;
+const CAMPOS = 'email,nome,nivel,loja_id,setor_id,func_id';
+async function lerAcessos(montar) {
+  if (temLojas) { const r = await montar(CAMPOS + ',lojas'); if (!r.error || !/lojas/.test(r.error.message || '')) return r; temLojas = false }
+  return montar(CAMPOS);
+}
+// Lojas que o acesso vê: null = todas
+const lojasDo = a => a.nivel === 'rh' ? null : (Array.isArray(a.lojas) && a.lojas.length ? a.lojas : a.loja_id ? [a.loja_id] : null);
 const enviado = {};           // última versão gravada de cada documento (JSON)
 const versao = {};            // atualizado_em visto de cada documento
 let acessosEnviados = '';
@@ -326,9 +335,9 @@ function instalar() {
 }
 
 /* ---------- leitura ---------- */
-const semRh = () => acesso.nivel !== 'rh' && !(acesso.nivel === 'dir' && !acesso.loja_id);
+const semRh = () => acesso.nivel !== 'rh' && !(acesso.nivel === 'dir' && !lojasDo(acesso));
 const paraUsuario = a => {
-  const u = { id: a.email, nome: a.nome, email: a.email, nivel: a.nivel, lojas: a.nivel === 'rh' ? 'all' : (a.loja_id || 'all') };
+  const ls = lojasDo(a), u = { id: a.email, nome: a.nome, email: a.email, nivel: a.nivel, lojas: !ls ? 'all' : ls.length > 1 ? ls : ls[0] };
   if (a.setor_id) u.setor = a.setor_id;
   if (a.func_id) u.func = a.func_id;
   return u;
@@ -339,7 +348,7 @@ async function lerTudo() {
     sb.from('rede_dados').select('dados,atualizado_em').maybeSingle(),
     semRh() ? Promise.resolve({ data: null }) : sb.from('rh_dados').select('dados,atualizado_em').maybeSingle(),
     sb.from('loja_dados').select('loja_id,dados,atualizado_em'),
-    nivel === 'rh' ? sb.from('acessos').select('email,nome,nivel,loja_id,setor_id,func_id').order('nome') : Promise.resolve({ data: [acesso] })
+    nivel === 'rh' ? lerAcessos(c => sb.from('acessos').select(c).order('nome')) : Promise.resolve({ data: [acesso] })
   ]);
   await lerDiv();
   if (nivel === 'rh') { const pd = await sb.from('pedidos_acesso').select('email,nome,criado_em').order('criado_em'); listaPedidos = pd.data || [] }
@@ -353,7 +362,7 @@ async function lerTudo() {
   S.usuarios = (r4.data || []).map(paraUsuario);
   acessosEnviados = JSON.stringify(S.usuarios);
   // quem tem uma loja definida só enxerga essa loja
-  if (nivel !== 'rh' && acesso.loja_id) S.lojas = (S.lojas || []).filter(l => l.id === acesso.loja_id);
+  const vis = lojasDo(acesso); if (vis) S.lojas = (S.lojas || []).filter(l => vis.includes(l.id));
   return S;
 }
 
@@ -383,7 +392,7 @@ export async function iniciar(exemplo) {
   if (RECUPERAR) { await novaSenha(); history.replaceState(null, '', location.pathname) }
   tela('<h1>Abrindo…</h1><p>Carregando os dados da nuvem.</p>');
   const email = (session.user.email || '').toLowerCase();
-  const { data: a, error } = await sb.from('acessos').select('email,nome,nivel,loja_id,setor_id,func_id').eq('email', email).maybeSingle();
+  const { data: a, error } = await lerAcessos(c => sb.from('acessos').select(c).eq('email', email).maybeSingle());
   if (error) {
     if (falhaRede(error)) { const r = semRede(); if (r) return r }
     tela(`<h1>Erro ao abrir</h1><p>${error.message}</p><button id="nv-de-novo">Tentar de novo</button>`); q('#nv-de-novo').onclick = () => location.reload(); return new Promise(() => {});
@@ -486,8 +495,11 @@ async function gravarAcessos(us, primeira) {
   if (json === acessosEnviados) return;
   const antes = primeira ? [] : JSON.parse(acessosEnviados || '[]');
   const valido = u => u.email && /^\S+@\S+\.\S+$/.test(u.email) && !/\.example$/i.test(u.email) && NIVEIS.includes(u.nivel);
+  const varias = us.some(u => Array.isArray(u.lojas) && u.lojas.length > 1);
+  if (varias && !temLojas) throw new Error('para dar acesso a mais de uma loja, rode uma vez o 008_varias_lojas.sql no Supabase');
   const linhas = us.filter(valido).map(u => ({ email: u.email.toLowerCase(), nome: u.nome || '', nivel: u.nivel,
-    loja_id: u.nivel === 'rh' || !u.lojas || u.lojas === 'all' ? null : u.lojas,
+    loja_id: u.nivel === 'rh' || !u.lojas || u.lojas === 'all' ? null : Array.isArray(u.lojas) ? u.lojas[0] : u.lojas,
+    ...(temLojas ? { lojas: u.nivel !== 'rh' && Array.isArray(u.lojas) && u.lojas.length > 1 ? u.lojas : null } : {}),
     setor_id: ['enc', 'col'].includes(u.nivel) ? (u.setor || null) : null,
     func_id: u.nivel === 'col' ? (u.func || null) : null }));
   if (linhas.length) { const { error } = await sb.from('acessos').upsert(linhas); if (error) throw error }

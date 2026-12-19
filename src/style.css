@@ -352,4 +352,5 @@ button.tagbt{border:0;cursor:pointer;font-family:inherit}button.tagbt:hover{outl
 .rxtit{margin:0 0 10px}.only-print{display:none}
 @media print{.only-print{display:block}.kpis{break-inside:avoid}}
 @media(max-width:600px){.h3e,.zap2{grid-template-columns:minmax(0,1fr)}}
+.ljchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px}.ljchk .ljall{grid-column:1/-1}.ljchk label.chk{display:flex;align-items:center;gap:8px;font-weight:500}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}

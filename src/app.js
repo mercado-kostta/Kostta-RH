@@ -160,7 +160,7 @@ const hE=m=>({t:stamp(),u:QUEM(),m,...(UI.perfil==='editor'?{}:{lojaId:S.loja})}
 const log=m=>{S.hist.unshift(hE(m));save()};
 
 /* ---------- regras ---------- */
-const visLojas=()=>{if(UI.perfil!=='gerente')return S.lojas;const v=S.lojas.filter(l=>l.id===(NV&&NV.acesso.loja_id||'l3'));return v.length?v:S.lojas.slice(0,1)};
+const visLojas=()=>{if(UI.perfil!=='gerente')return S.lojas;const v=NV?S.lojas.slice():S.lojas.filter(l=>l.id==='l3');return v.length?v:S.lojas.slice(0,1)};
 const loja=()=>S.lojas.find(l=>l.id===S.loja)||S.lojas[0];
 const setoresL=()=>S.setores.filter(s=>s.lojaId===S.loja);
 const setor=id=>S.setores.find(s=>s.id===id);
@@ -825,9 +825,9 @@ function calMes(fs){
   <div class="mcal">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(x=>`<div class="wd">${x}</div>`).join('')}${c}</div>
   <p class="leg"><span class="ev e-fc">Loja fechada</span> <span class="ev e-fe">Feriado com horário especial</span> <span class="ev e-ev">Evento da loja</span>${pode('exp')?' <span class="ev e-ex">Vencimento de experiência</span>':''}</p>`;
 }
-const NIV=[['rh','Gerente de RH','Acesso total'],['dir','Diretoria','Todas ou uma loja'],['ger','Gerente de loja','A sua loja'],['enc','Encarregado de setor','Celular, o seu setor'],['col','Colaborador','Celular, a própria escala']];
-const NIVDICA={rh:'Acesso total: escalas, cadastros, perfis e permissões de todas as lojas.',dir:'Escolha todas as lojas ou uma só. O que pode fazer segue a tabela de permissões.',ger:'Vê só a loja escolhida. O que pode fazer segue a tabela de permissões.',enc:'No celular, vê a escala publicada dos colaboradores do setor e sinaliza divergências.',col:'No celular, vê só a própria escala e sinaliza divergências ao RH.'};
-const alcance=u=>{if(u.nivel==='rh'||u.lojas==='all'||!u.lojas)return 'Todas as lojas';const L=S.lojas.find(l=>l.id===u.lojas);let t=L?L.nome:'Loja excluída';
+const NIV=[['rh','Gerente de RH','Acesso total'],['dir','Diretoria','Todas ou as marcadas'],['ger','Gerente de loja','As lojas marcadas'],['enc','Encarregado de setor','Celular, o seu setor'],['col','Colaborador','Celular, a própria escala']];
+const NIVDICA={rh:'Acesso total: escalas, cadastros, perfis e permissões de todas as lojas.',dir:'Marque Todas as lojas ou só as lojas que a pessoa acompanha. O que pode fazer segue a tabela de permissões.',ger:'Vê só as lojas marcadas (uma ou mais). O que pode fazer segue a tabela de permissões.',enc:'No celular, vê a escala publicada dos colaboradores do setor e sinaliza divergências.',col:'No celular, vê só a própria escala e sinaliza divergências ao RH.'};
+const alcance=u=>{if(u.nivel==='rh'||u.lojas==='all'||!u.lojas)return 'Todas as lojas';if(Array.isArray(u.lojas))return u.lojas.map(id=>(S.lojas.find(l=>l.id===id)||{nome:'Loja excluída'}).nome).join(', ');const L=S.lojas.find(l=>l.id===u.lojas);let t=L?L.nome:'Loja excluída';
   if(u.nivel==='enc'){const st=S.setores.find(x=>x.id===u.setor);t+=' · '+(st?st.nome:'setor excluído')}
   if(u.nivel==='col'){const f=S.func.find(x=>x.id===u.func);t+=' · '+(f?f.nome:'colaborador excluído')}return t};
 V.perfis=()=>{
@@ -837,7 +837,7 @@ V.perfis=()=>{
   return `<div class="head"><div><h1>Perfis e níveis de acesso</h1><p>Quem entra no sistema e o que cada perfil pode fazer. A Gerência de RH tem acesso total e é a única que altera estas permissões.</p></div><div class="ctl"><button class="btn ghost" data-act="permpad" data-edit>Voltar ao padrão</button><button class="btn" data-act="usr" data-edit>Novo acesso</button></div></div>
   ${ed?'<p class="mut" style="margin:0 0 10px">Marque o que cada perfil pode fazer. A mudança vale na hora para todos os acessos daquele perfil e fica registrada no histórico.</p>':''}
   <div class="scroll"><table class="perm"><thead><tr><th>Permissão</th>${NIV.map(n=>`<th>${n[1]}<br><span class="mut" style="font-weight:500">${n[2]}</span></th>`).join('')}</tr></thead><tbody>
-  ${fixa('Lojas que vê',['Todas','Todas ou uma','Só a sua','Só a sua','Só a sua'])}
+  ${fixa('Lojas que vê',['Todas','Todas ou as marcadas','As marcadas','Só a sua','Só a sua'])}
   ${PERMS.map(([grp,k,lab,tp])=>{const h=grp!==g?`<tr class="pg"><th colspan="${NIV.length+1}">${grp}</th></tr>`:'';g=grp;
     return h+`<tr><th scope="row">${lab}</th><td class="pk">Sim</td>${NIV.slice(1).map(n=>{if(!PNIV[tp].includes(n[0]))return '<td class="fix">—</td>';const on=!!S.perm[n[0]][k];
       return `<td class="pc"><label class="pchk${on?'':' off'}"><input type="checkbox" data-perm="${n[0]}|${k}"${on?' checked':''}${ed?'':' disabled'} aria-label="${esc(n[1]+': '+lab)}"><span>${on?'Sim':'Não'}</span></label></td>`}).join('')}</tr>`}).join('')}
@@ -862,13 +862,17 @@ function dlgContRh(){
 }
 function dlgUsr(id,pre){
   const u=S.usuarios.find(x=>x.id===id)||Object.assign({nome:'',email:'',nivel:'ger',lojas:S.loja},pre||{});
-  const lj=u.lojas&&u.lojas!=='all'?u.lojas:u.nivel==='dir'?'all':S.loja;
+  const lj=Array.isArray(u.lojas)?u.lojas[0]:u.lojas&&u.lojas!=='all'?u.lojas:u.nivel==='dir'?'all':S.loja;
+  const lm=u.lojas==='all'?'all':Array.isArray(u.lojas)?u.lojas:u.lojas?[u.lojas]:[S.loja];
   open(`<h2>${id?'Editar acesso':'Novo acesso'}</h2><p class="sub">Escolha o nível e o alcance: a loja, o setor ou o próprio colaborador.</p><div class="fg">
   <label class="full">Nome<input type="text" id="nome" value="${esc(u.nome)}"></label><label class="full">E-mail de login<input type="text" id="em" value="${esc(u.email)}" inputmode="email"></label>
   <label>Nível${sel('nv',NIV.map(n=>[n[0],n[1]]),u.nivel)}</label><label id="wlj">Loja${sel('lj',[['all','Todas as lojas'],...S.lojas.map(l=>[l.id,l.nome])],lj)}</label>
+  <fieldset id="wljs" class="full"><legend>Lojas que vê</legend><div class="ljchk"><label class="chk ljall"><input type="checkbox" id="ljall"${lm==='all'?' checked':''}> <b>Todas as lojas</b></label>${S.lojas.map(l=>`<label class="chk"><input type="checkbox" data-lj="${l.id}"${lm==='all'||lm.includes(l.id)?' checked':''}> ${esc(l.nome)}</label>`).join('')}</div></fieldset>
   <label id="wst">Setor</label><label id="wfu" class="full">Colaborador</label></div><p class="mut" id="nvdica" style="font-size:14px;margin:10px 0 0"></p>${acts(id?'<button class="btn ghost left" data-act="delusr" data-edit>Excluir</button>':'')}`);
   usrCampos(u);
   onOk=()=>{const nome=val('nome'),nivel=val('nv');if(!nome)return 'Informe o nome.';if(NV&&!/^\S+@\S+\.\S+$/.test(val('em')))return 'Informe um e-mail válido.';const o={nome,email:val('em'),nivel,lojas:nivel==='rh'?'all':val('lj')};
+    if(nivel==='dir'||nivel==='ger'){const ms=[...dlg.querySelectorAll('[data-lj]:checked')].map(x=>x.dataset.lj);
+      if(nivel==='dir'&&dlg.querySelector('#ljall').checked)o.lojas='all';else if(!ms.length)return 'Marque pelo menos uma loja.';else o.lojas=ms.length===1?ms[0]:ms}
     if(nivel==='enc'){if(!val('st'))return 'Escolha o setor.';o.setor=val('st')}
     if(nivel==='col'){const f=S.func.find(x=>x.id===val('fu'));if(!f)return 'Escolha o colaborador.';o.func=f.id;o.setor=f.setorId;o.lojas=f.lojaId}
     if(id){Object.assign(u,o);if(nivel!=='col')delete u.func;if(nivel!=='enc'&&nivel!=='col')delete u.setor}else S.usuarios.push({id:uid(),...o});log(`${id?'Editou':'Cadastrou'} o acesso de ${nome}`);return true};
@@ -880,7 +884,7 @@ function usrCampos(pre){
   if(nv==='dir'&&ljs.dataset.nv&&ljs.dataset.nv!=='dir')ljs.value='all';ljs.dataset.nv=nv;
   if(nv!=='dir'&&ljs.value==='all')ljs.value=S.loja||(S.lojas[0]||{}).id||'';
   const lj=ljs.value,show=(w,on)=>{q(w).style.display=on?'':'none'};
-  show('#wlj',nv!=='rh');show('#wst',nv==='enc');show('#wfu',nv==='col');
+  show('#wlj',nv==='enc'||nv==='col');show('#wljs',nv==='dir'||nv==='ger');{const a=q('#ljall');a.closest('label').style.display=nv==='dir'?'':'none';if(nv!=='dir'&&a.checked){a.checked=false}const t=nv==='dir'&&a.checked;q('#wljs').querySelectorAll('[data-lj]').forEach(x=>{x.disabled=t;if(t)x.checked=true})}show('#wst',nv==='enc');show('#wfu',nv==='col');
   const st=(pre&&pre.setor)||(q('#st')&&q('#st').value);
   q('#wst').innerHTML='Setor'+sel('st',S.setores.filter(x=>x.lojaId===lj).map(x=>[x.id,x.nome]),st);
   const fs=S.func.filter(f=>f.lojaId===lj&&f.status==='ativo').sort((a,b)=>a.nome<b.nome?-1:1);
@@ -914,7 +918,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.40',data:'19/12/2026',base:'Protótipo v37',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.41',data:'19/12/2026',base:'Protótipo v38',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
@@ -1101,7 +1105,7 @@ main.addEventListener('change',e=>{
   else if(t.id==='dia'&&t.value){UI.dia=t.value;render()}
 });
 document.addEventListener('change',e=>{if(!['impfile','impfile2'].includes(e.target.id)||!e.target.files[0])return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||!Array.isArray(x.lojas)||!Array.isArray(x.func))throw 0;S=x;norm();nvUsuarios();novoInicio();persist();VER++;close();location.hash=S.lojas.length?'painel':'lojas';render();toast('Cópia carregada.')}catch(err){const m='Arquivo inválido: use uma cópia baixada por este protótipo.';$('#err')?$('#err').textContent=m:toast(m)}};r.readAsText(e.target.files[0]);e.target.value=''});
-dlg.addEventListener('change',e=>{if(['nv','lj'].includes(e.target.id)&&dlg.querySelector('#wfu'))usrCampos();if(e.target.id==='set'&&dlg.querySelector('#hsem')){for(const [k,w] of [['hsem','sem'],['hdom','dom']]){const o=dlg.querySelector('#'+k);o.outerHTML=selHor(k,e.target.value,'',w)}}});
+dlg.addEventListener('change',e=>{if(e.target.id==='ljall'&&!e.target.checked)dlg.querySelectorAll('[data-lj]').forEach(x=>x.checked=false);if(['nv','lj','ljall'].includes(e.target.id)&&dlg.querySelector('#wfu'))usrCampos();if(e.target.id==='set'&&dlg.querySelector('#hsem')){for(const [k,w] of [['hsem','sem'],['hdom','dom']]){const o=dlg.querySelector('#'+k);o.outerHTML=selHor(k,e.target.value,'',w)}}});
 dlg.addEventListener('input',e=>{if(e.target.id==='ztxt'){dlg.querySelectorAll('#zbtn').forEach(a=>{a.href=zapLink(e.target.value)});dlg.querySelectorAll('a[data-zap]').forEach(a=>{const u=new URL(a.href);a.href=zapLink(e.target.value,u.pathname.slice(1))})}if(e.target.id==='adm'&&dlg.querySelector('#expvenc')&&e.target.value)dlg.querySelector('#expvenc').textContent='Vencimentos pela admissão: '+EXP_P.map(p=>p+' dias em '+br(addD(parse(e.target.value),p-1))).join(', ')+'. O aviso aparece 5 dias antes de cada um.'});
 main.addEventListener('input',e=>{if(e.target.id==='busca'){UI.busca=e.target.value;const p=e.target.selectionStart;render();const b=$('#busca');b.focus();b.setSelectionRange(p,p)}});
 document.addEventListener('click',e=>{

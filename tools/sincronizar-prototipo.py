@@ -41,7 +41,7 @@ troca("const QUEM=()=>'Fábio';",
       "const QUEM=()=>(NV&&(NV.acesso.nome||NV.acesso.email))||'Fábio';")
 
 # 5. Gerente de loja: a loja vem do acesso.
-troca("const v=S.lojas.filter(l=>l.id==='l3');", "const v=S.lojas.filter(l=>l.id===(NV&&NV.acesso.loja_id||'l3'));")
+troca("const v=S.lojas.filter(l=>l.id==='l3');", "const v=NV?S.lojas.slice():S.lojas.filter(l=>l.id==='l3');")
 
 # 6. Perfil vem do login: troca a caixa de perfil pelo nome e o botão Sair.
 troca("$('#selPerfil').addEventListener('change',e=>{UI.perfil=e.target.value;render();toast(PERF[UI.perfil].msg)});",
