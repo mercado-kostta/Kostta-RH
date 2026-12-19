@@ -6,10 +6,12 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js';
 
 const CACHE = 'kostta-rh-v1';
-const NIVEL_PERFIL = { rh: 'editor', dir: 'diretoria', ger: 'gerente', op: 'operador' };
+// O perfil Operador de loja saiu (App 0.39): quem ainda estiver como op entra como Gerente de loja.
+const NIVEL_PERFIL = { rh: 'editor', dir: 'diretoria', ger: 'gerente', op: 'gerente' };
 const CELULAR = ['enc', 'col'];        // Encarregado e Colaborador: só a escala publicada no celular
 const NIVEIS = ['rh', 'dir', 'ger', 'op', 'enc', 'col'];
-const REDE = ['lojas', 'ref', 'fer', 'turnos', 'contatos', 'evSeed', 'perm'];
+// horarios: um quadro de horários só, para todas as lojas (App 0.39)
+const REDE = ['lojas', 'ref', 'fer', 'turnos', 'horarios', 'contatos', 'evSeed', 'perm'];
 // Permissões que gravam os dados da loja (o banco confere de novo: 007_permissoes.sql)
 const GRAVA = ['escala_aj', 'finalizar', 'cad_ed', 'cand_ed', 'exp'];
 const podeGravar = S => acesso && !acesso.offline && (acesso.nivel === 'rh' || (['dir', 'ger', 'op'].includes(acesso.nivel) && GRAVA.some(k => ((S.perm || {})[acesso.nivel] || {})[k])));
@@ -387,6 +389,7 @@ export async function iniciar(exemplo) {
     tela(`<h1>Erro ao abrir</h1><p>${error.message}</p><button id="nv-de-novo">Tentar de novo</button>`); q('#nv-de-novo').onclick = () => location.reload(); return new Promise(() => {});
   }
   if (!a) return aguardando(email, (session.user.user_metadata || {}).nome);
+  if (a.nivel === 'op') a.nivel = 'ger';
   acesso = a; localStorage.setItem('kostta-acesso', JSON.stringify(a));
   if (CELULAR.includes(a.nivel)) { const m = await import('./celular.js'); return m.abrirCelular(sb, a) }
   let S;
@@ -431,6 +434,8 @@ async function gravarAgora(S, primeira = false) {
   try {
     const { rede, rh, lojas } = dividir(S);
     const rhGrava = acesso.nivel === 'rh';
+    // Antes de o RH abrir a versão nova, o quadro de horários ainda está nas lojas: quem não é RH mantém a cópia lá.
+    if (!rhGrava) { let temRede = false; try { temRede = 'horarios' in JSON.parse(enviado.rede || '{}') } catch (e) {} if (!temRede) for (const d of Object.values(lojas)) d.horarios = S.horarios || [] }
     // outros perfis com permissão gravam só os dados das lojas que já existem e que eles veem
     if (rhGrava) await gravarDoc('rede', 'rede_dados', { id: 'rede' }, rede, primeira);
     if (rhGrava) await gravarDoc('rh', 'rh_dados', { id: 'rh' }, rh, primeira);
