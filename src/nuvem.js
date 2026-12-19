@@ -283,7 +283,7 @@ function importar(exemplo, nome) {
   return new Promise(resolve => {
     const ver = (msg = '') => {
       tela(`<h1>Configuração inicial</h1><p>Bem-vindo${nome ? ', ' + nome.split(' ')[0] : ''}! O Kostta RH ainda não tem cadastros. Escolha como começar:</p>
-        <input type="file" id="nv-arq" accept=".json,application/json" hidden>
+        <input type="file" id="nv-arq" hidden>
         <button id="nv-imp">Carregar arquivo de dados</button>
         <small style="margin:-2px 0 14px">Arquivo do Kostta RH (.json) com lojas, setores, colaboradores e escalas.</small>
         <p class="nv-erro">${msg}</p>
@@ -293,7 +293,7 @@ function importar(exemplo, nome) {
       q('#nv-arq').onchange = async () => {
         const f = q('#nv-arq').files[0]; if (!f) return;
         try {
-          const d = JSON.parse(await f.text());
+          const d = JSON.parse(String(await f.text()).replace(/^\uFEFF/, '').trim());
           if (!d || !Array.isArray(d.lojas)) throw new Error('formato');
           resolve(d);
         } catch (e) { ver('Este arquivo não é um arquivo de dados do Kostta RH (.json).') }

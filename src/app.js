@@ -382,7 +382,7 @@ const mesNav=()=>`<div class="ctl"><button class="btn ghost sm" data-act="mes" d
 
 const V={};
 function testbar(){if(UI.perfil!=='editor'||MQ.matches)return '';
-  return `<div class="testbar"><div><b>Testes com o time</b><span>Versão nova? Comece carregando a cópia dos seus cadastros.</span></div><div class="ctl"><label class="btn sm" style="cursor:pointer">Carregar arquivo de dados<input type="file" id="impfile2" accept=".json,application/json" hidden></label><button class="btn ghost sm" data-act="exportar">Baixar cópia</button><button class="btn ghost sm" data-act="dados">Zerar ou restaurar</button></div></div>`}
+  return `<div class="testbar"><div><b>Testes com o time</b><span>Versão nova? Comece carregando a cópia dos seus cadastros.</span></div><div class="ctl"><label class="btn sm" style="cursor:pointer">Carregar arquivo de dados<input type="file" id="impfile2" hidden></label><button class="btn ghost sm" data-act="exportar">Baixar cópia</button><button class="btn ghost sm" data-act="dados">Zerar ou restaurar</button></div></div>`}
 V.painel=()=>{
   const d=parse(UI.dia),ss=setoresL(),L=loja();const tb=testbar();
   const quadro=ss.reduce((a,s)=>a+s.quadro,0),cad=ss.reduce((a,s)=>a+ativos(s.id).length,0);
@@ -685,13 +685,13 @@ function limparLoja(lid,tudo){
   if(tudo){S.org=S.org.filter(x=>x.lojaId!==lid);S.setores=S.setores.filter(x=>x.lojaId!==lid);S.lojas=S.lojas.filter(x=>x.id!==lid);S.fer=S.fer.filter(f=>f.lojas!==lid)}
 }
 let DL=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{DL=d},()=>{})}catch(e){}
-function baixar(nome,txt){const u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=nome;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Cópia baixada. Use "Carregar cópia" para voltar a ela.')}
+function baixar(nome,txt){const u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=nome;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Cópia baixada. Use "Carregar cópia" para voltar a ela.')}
 function novoInicio(){UNDO=[];SNAP=null;DIRTY=0;UI.setor='';UI.fsetor='';UI.colab='';UI.busca=''}
 function dlgDados(){
   const ls=S.lojas,nf=S.func.length;
   open(`<h2>Zerar ou restaurar dados</h2><p class="sub">Para testar lojas e quadros diferentes. Os dados do protótipo ficam só neste navegador; baixe uma cópia antes se quiser voltar a este ponto.</p>
   <div class="dados">
-  <section><h3>Cópia dos dados</h3><p>${ls.length} ${ls.length===1?'loja':'lojas'}, ${S.setores.length} setores, ${nf} funcionários.</p><div class="ctl"><button class="btn ghost sm" data-act="exportar">Baixar cópia</button><label class="btn ghost sm" style="cursor:pointer">Carregar cópia<input type="file" id="impfile" accept=".json,application/json" hidden></label></div></section>
+  <section><h3>Cópia dos dados</h3><p>${ls.length} ${ls.length===1?'loja':'lojas'}, ${S.setores.length} setores, ${nf} funcionários.</p><div class="ctl"><button class="btn ghost sm" data-act="exportar">Baixar cópia</button><label class="btn ghost sm" style="cursor:pointer">Carregar cópia<input type="file" id="impfile" hidden></label></div></section>
   ${ls.length?`<section><h3>Limpar uma loja</h3><div class="fg"><label class="full">Loja${sel('dl',ls.map(l=>[l.id,l.nome]),S.loja)}</label></div><div class="ctl"><button class="btn ghost sm" data-act="dzfunc">Tirar os funcionários</button><button class="btn ghost sm" data-act="dzloja">Excluir a loja</button></div><p class="mut">Tirar os funcionários mantém setores, horários e mínimos, para cadastrar outro quadro. Excluir a loja apaga tudo dela.</p></section>`:''}
   <section class="perigo"><h3>Zerar tudo</h3><p>Apaga lojas, setores, funcionários, escalas, ajustes, versões, candidatos e histórico.</p><label class="chk"><input type="checkbox" id="kfer" checked> Manter os feriados cadastrados</label><div class="ctl"><button class="btn red sm" data-act="zerar">Zerar tudo</button></div></section>
   <section><h3>Dados de exemplo</h3><p>Volta para as Lojas 01, 03 e 07 com os dados da planilha.</p><div class="ctl"><button class="btn ghost sm" data-act="reset">Restaurar exemplo</button></div></section>
@@ -813,7 +813,7 @@ V.setores=()=>{
   </tbody></table></div>`;
 };
 V.lojas=()=>`<div class="head"><div><h1>Lojas da rede</h1><p>Visão do quadro de cada loja: previsto e cadastrado por setor. Abra uma loja para ver o painel e a escala dela.</p></div><div class="ctl"><button class="btn ghost" data-act="contdir" data-edit>Destino da Diretoria</button><button class="btn ghost" data-act="dados" data-edit>Zerar ou restaurar dados</button><button class="btn" data-act="loja" data-edit>Nova loja</button></div></div>
-  ${S.lojas.length?'':`<div class="vazio"><h2>Nenhuma loja cadastrada</h2><p>Comece pela primeira loja. Depois cadastre os setores e horários e os colaboradores.</p><div class="ctl"><button class="btn" data-act="loja" data-edit>Cadastrar a primeira loja</button><label class="btn ghost" style="cursor:pointer" data-edit="tudo">Carregar arquivo de dados<input type="file" id="impfile2" accept=".json,application/json" hidden></label></div></div>`}${UI.perfil==='gerente'?'<p class="mut" style="margin-top:-6px">Você vê só a sua loja (aqui, a Loja 03). RH e Diretoria veem todas.</p>':''}<div class="cards">${visLojas().map(l=>{const ss=S.setores.filter(s=>s.lojaId===l.id);const q=ss.reduce((a,s)=>a+s.quadro,0),c=ss.reduce((a,s)=>a+ativos(s.id).length,0);
+  ${S.lojas.length?'':`<div class="vazio"><h2>Nenhuma loja cadastrada</h2><p>Comece pela primeira loja. Depois cadastre os setores e horários e os colaboradores.</p><div class="ctl"><button class="btn" data-act="loja" data-edit>Cadastrar a primeira loja</button><label class="btn ghost" style="cursor:pointer" data-edit="tudo">Carregar arquivo de dados<input type="file" id="impfile2" hidden></label></div></div>`}${UI.perfil==='gerente'?'<p class="mut" style="margin-top:-6px">Você vê só a sua loja (aqui, a Loja 03). RH e Diretoria veem todas.</p>':''}<div class="cards">${visLojas().map(l=>{const ss=S.setores.filter(s=>s.lojaId===l.id);const q=ss.reduce((a,s)=>a+s.quadro,0),c=ss.reduce((a,s)=>a+ativos(s.id).length,0);
   return `<article class="card${l.id===S.loja?' cur':''}"><h2>${esc(l.nome)}</h2><p>${esc(l.cidade)} · ${ss.length} setores · ${c} de ${q} no quadro<br>Notificações para: ${esc(l.ger.nome)}</p>${ss.map(s=>{const n=ativos(s.id).length;return `<div class="meter"><span>${esc(s.nome)}</span><div><i class="${n<s.quadro?'bad':''}" style="width:${s.quadro?Math.min(100,n/s.quadro*100):0}%"></i></div><span>${n}/${s.quadro}</span></div>`}).join('')||'<p>Sem setores ainda.</p>'}
   <div class="ctl" style="margin-top:12px"><button class="btn sm${l.id===S.loja?'':' ghost'}" data-act="abrir" data-id="${l.id}">Ver painel</button><button class="link" data-act="loja" data-id="${l.id}" data-edit>Editar</button></div></article>`}).join('')}</div>`;
 function calMes(fs){
@@ -920,7 +920,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.43',data:'19/12/2026',base:'Protótipo v40',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.44',data:'19/12/2026',base:'Protótipo v41',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
@@ -1214,7 +1214,16 @@ main.addEventListener('change',e=>{
   else if(['hploja','hpsetor','hpcolab'].includes(t.id)){const R=UI.hp;R[t.id.slice(2)]=t.value;if(t.id==='hploja'){R.setor='';R.colab=''}if(t.id==='hpsetor')R.colab='';render()}
   else if(t.id==='dia'&&t.value){UI.dia=t.value;render()}
 });
-document.addEventListener('change',e=>{if(!['impfile','impfile2'].includes(e.target.id)||!e.target.files[0])return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||!Array.isArray(x.lojas)||!Array.isArray(x.func))throw 0;S=x;norm();nvUsuarios();novoInicio();persist();VER++;close();location.hash=S.lojas.length?'painel':'lojas';render();toast('Cópia carregada.')}catch(err){const m='Arquivo inválido: use uma cópia baixada por este protótipo.';$('#err')?$('#err').textContent=m:toast(m)}};r.readAsText(e.target.files[0]);e.target.value=''});
+document.addEventListener('change',e=>{if(!['impfile','impfile2'].includes(e.target.id)||!e.target.files[0])return;const fl=e.target.files[0];e.target.value='';
+  // Lê o arquivo de qualquer jeito que o navegador aceite (Chrome, Edge, Safari) e diz exatamente o que deu errado
+  const erro=m=>{const x=$('#err');if(x&&ov.classList.contains('open'))x.textContent=m;else toast(m)};
+  const ler=fl.text?fl.text():new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsText(fl)});
+  ler.then(txt=>{let x;try{x=JSON.parse(String(txt).replace(/^\uFEFF/,'').trim())}catch(err){erro(`O arquivo "${fl.name}" não é uma cópia de dados. Escolha o arquivo baixado em Baixar cópia (termina em .json).`);return}
+    if(x&&!Array.isArray(x.lojas)&&x.dados&&Array.isArray(x.dados.lojas))x=x.dados;
+    if(!x||!Array.isArray(x.lojas)||!Array.isArray(x.func)){erro(`O arquivo "${fl.name}" não tem lojas e colaboradores. Escolha o arquivo baixado em Baixar cópia.`);return}
+    S=x;norm();nvUsuarios();novoInicio();let gravou=true;try{localStorage.setItem('kostta-rh-v1',JSON.stringify(S))}catch(err){gravou=false}persist();VER++;close();location.hash=S.lojas.length?'painel':'lojas';render();
+    toast(gravou?'Cópia carregada.':'Cópia carregada. Atenção: este navegador não deixou guardar os dados neste computador; ao fechar, carregue a cópia de novo.')},
+   ()=>erro('O navegador não conseguiu ler o arquivo. Copie a cópia para uma pasta do computador (ex.: Documentos) e tente de novo.'))});
 dlg.addEventListener('change',e=>{if(e.target.id==='ljall'&&!e.target.checked)dlg.querySelectorAll('[data-lj]').forEach(x=>x.checked=false);if(['nv','lj','ljall'].includes(e.target.id)&&dlg.querySelector('#wfu'))usrCampos();if(e.target.id==='set'&&dlg.querySelector('#hsem')){for(const [k,w] of [['hsem','sem'],['hdom','dom']]){const o=dlg.querySelector('#'+k);o.outerHTML=selHor(k,e.target.value,'',w)}}});
 dlg.addEventListener('input',e=>{if(e.target.id==='ztxt'){dlg.querySelectorAll('#zbtn').forEach(a=>{a.href=zapLink(e.target.value)});dlg.querySelectorAll('a[data-zap]').forEach(a=>{const u=new URL(a.href);a.href=zapLink(e.target.value,u.pathname.slice(1))})}if(e.target.id==='adm'&&dlg.querySelector('#expvenc')&&e.target.value)dlg.querySelector('#expvenc').textContent='Vencimentos pela admissão: '+EXP_P.map(p=>p+' dias em '+br(addD(parse(e.target.value),p-1))).join(', ')+'. O aviso aparece 5 dias antes de cada um.'});
 main.addEventListener('input',e=>{if(['hxi','hxe','hxo'].includes(e.target.id))hxIn(e.target)});
