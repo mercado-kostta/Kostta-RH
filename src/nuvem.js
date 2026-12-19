@@ -4,6 +4,20 @@
 // e os acessos (Perfis) vão para a tabela acessos.
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js';
+// Tela do celular no mesmo arquivo do app: depois de uma atualização o app nunca fica esperando um pedaço que não existe mais.
+import { abrirCelular } from './celular.js';
+
+// Se algo falhar enquanto o app abre, mostra o aviso com "Tentar de novo" em vez de ficar parado em "Abrindo…".
+const falhaAoAbrir = () => {
+  const t = document.getElementById('nv-tela');
+  if (!t || !/Abrindo/.test(t.textContent)) return;
+  if (!sessionStorage.getItem('kostta-recarregou')) { sessionStorage.setItem('kostta-recarregou', '1'); location.reload(); return }
+  t.querySelector('.nv-caixa')?.insertAdjacentHTML('beforeend', '<p>Não foi possível abrir agora.</p><button id="nv-de-novo">Tentar de novo</button>');
+  const b = document.getElementById('nv-de-novo'); if (b) b.onclick = () => { sessionStorage.removeItem('kostta-recarregou'); location.reload() };
+};
+addEventListener('vite:preloadError', e => { e.preventDefault(); falhaAoAbrir() });
+addEventListener('unhandledrejection', falhaAoAbrir);
+addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('kostta-recarregou'), 15000));
 
 const CACHE = 'kostta-rh-v1';
 // O perfil Operador de loja saiu (App 0.39): quem ainda estiver como op entra como Gerente de loja.
@@ -375,7 +389,7 @@ export async function iniciar(exemplo) {
   const semRede = () => {
     const cache = JSON.parse(localStorage.getItem(CACHE) || 'null');
     const a = JSON.parse(localStorage.getItem('kostta-acesso') || 'null');
-    if (session && a && CELULAR.includes(a.nivel)) { acesso = a; return import('./celular.js').then(m => m.abrirCelular(sb, a, true)) }
+    if (session && a && CELULAR.includes(a.nivel)) { acesso = a; return abrirCelular(sb, a, true) }
     if (!(session && cache && a)) return null;
     acesso = { ...a, nivel: a.nivel === 'rh' ? 'dir' : a.nivel, offline: true }; // não grava sem conexão
     fecharTela();
@@ -391,6 +405,8 @@ export async function iniciar(exemplo) {
   if (!session) session = await pedirLogin(aviso);
   if (RECUPERAR) { await novaSenha(); history.replaceState(null, '', location.pathname) }
   tela('<h1>Abrindo…</h1><p>Carregando os dados da nuvem.</p>');
+  // Se a internet estiver lenta demais, oferece tentar de novo em vez de deixar a tela parada.
+  setTimeout(() => { const t = document.getElementById('nv-tela'); if (t && /Abrindo/.test(t.textContent) && !t.querySelector('#nv-de-novo')) { t.querySelector('.nv-caixa')?.insertAdjacentHTML('beforeend', '<p>Está demorando mais que o normal.</p><button id="nv-de-novo">Tentar de novo</button>'); q('#nv-de-novo').onclick = () => location.reload() } }, 25000);
   const email = (session.user.email || '').toLowerCase();
   const { data: a, error } = await lerAcessos(c => sb.from('acessos').select(c).eq('email', email).maybeSingle());
   if (error) {
@@ -400,7 +416,7 @@ export async function iniciar(exemplo) {
   if (!a) return aguardando(email, (session.user.user_metadata || {}).nome);
   if (a.nivel === 'op') a.nivel = 'ger';
   acesso = a; localStorage.setItem('kostta-acesso', JSON.stringify(a));
-  if (CELULAR.includes(a.nivel)) { const m = await import('./celular.js'); return m.abrirCelular(sb, a) }
+  if (CELULAR.includes(a.nivel)) return abrirCelular(sb, a)
   let S;
   try { S = await lerTudo() } catch (e) {
     if (falhaRede(e)) { const r = semRede(); if (r) return r }
