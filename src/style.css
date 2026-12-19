@@ -400,3 +400,38 @@ body.mob tr.hxtot{display:none}
 .rec-ass{display:flex;flex-wrap:wrap;gap:8px 34px;margin:30px 0 0}
 #prx{display:none}
 @media print{body.prx>*:not(#prx){display:none!important}body.prx #prx{display:block;padding:8mm 4mm}body.prx .rec{font-size:12pt;min-width:0}}
+/* ---------- padrão visual Kostta (v44): cartões, cantos arredondados, laranja da logo. Só na tela: impressão não muda ---------- */
+@media screen{
+main :is(select,input[type=text],input[type=date],input[type=time],input[type=number],input[type=email],input[type=search],input[type=password],textarea),
+.dlg :is(select,input[type=text],input[type=date],input[type=time],input[type=number],input[type=email],input[type=search],input[type=password],textarea){border:1.5px solid var(--line);border-radius:10px;min-height:46px;padding:9px 12px;background:var(--bg);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+main :is(select,input,textarea):focus,.dlg :is(select,input,textarea):focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+main input[type=checkbox],.dlg input[type=checkbox],main input[type=radio],.dlg input[type=radio]{accent-color:var(--brand)}
+.btn{border-radius:10px;border-width:1.5px;background:var(--brand);border-color:var(--brand);color:#111;transition:filter .15s,border-color .15s,background .15s}
+.btn:hover{filter:brightness(1.06);border-color:var(--brand)}
+.btn.ghost{background:transparent;border-color:color-mix(in srgb,var(--ink) 35%,transparent);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--brand);filter:none}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{border-radius:8px}
+.cta .btn{color:#111}.cta .btn.ghost{color:var(--ink)}
+.seg{border:1.5px solid var(--line);border-radius:999px;margin:0 8px 8px 0;padding:8px 16px;transition:background .15s,border-color .15s}
+.seg:hover{border-color:var(--brand)}
+.seg.on{background:var(--brand);border-color:var(--brand);color:#111}
+.dlg{border-radius:18px;border-top:5px solid var(--brand);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.fg fieldset{border:1.5px solid var(--line);border-radius:12px;padding:14px 16px 16px}
+.fg legend{padding:0 8px}
+.cta{border-radius:12px}
+.testbar{border-radius:12px;border-style:solid;padding:12px 16px}
+.pimp{border-radius:14px;padding:12px 16px;background:var(--soft);border:1px solid var(--line)}
+.kpis{border-top:0;gap:12px;grid-template-columns:repeat(auto-fit,minmax(11em,1fr))}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.04);border-top:4px solid var(--brand)}
+.kpi.bad{border-top-color:var(--red)}
+.card{border:1px solid var(--line);border-top:5px solid var(--band);border-radius:16px;padding:18px 20px;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 30px rgba(0,0,0,.06)}
+.card.cur{border-color:var(--line);border-top-color:var(--brand)}
+.meter div{border-radius:999px;overflow:hidden}.meter div i{background:var(--brand);border-radius:999px}.meter div i.bad{background:var(--red)}
+.scroll>table.perm>thead th{border-bottom:2px solid var(--brand)}@media(min-width:761px){.scroll>table.perm :is(th,td):first-child{padding-left:16px}}
+.scroll:has(>table.stack),.scroll:has(>table.perm){border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.04)}
+.scroll>table.stack>thead th{background:var(--soft);border-bottom:2px solid var(--brand)}
+@media(min-width:761px){.scroll>table.stack :is(th,td):first-child{padding-left:16px}.scroll>table.stack :is(th,td):last-child{padding-right:16px}}
+@media(max-width:760px){.scroll:has(>table.stack),.scroll:has(>table.perm){padding:0 14px}}
+.list{border-top:2px solid var(--brand)}
+}
