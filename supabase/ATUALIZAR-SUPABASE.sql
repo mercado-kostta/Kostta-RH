@@ -1,4 +1,4 @@
--- Kostta RH: ATUALIZAR O BANCO PARA O APP 0.47 (tudo de uma vez)
+-- Kostta RH: ATUALIZAR O BANCO PARA O APP 0.48 (tudo de uma vez)
 -- Rode uma vez no Supabase > SQL Editor > New query > colar tudo > Run.
 -- Pode rodar de novo sem problema: nada é apagado e não há nada para trocar.
 -- Junta, em ordem, os arquivos 005 a 009 (cadastro pelo app, perfis do celular,

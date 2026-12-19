@@ -755,7 +755,7 @@ function rxResumo(){const R=UI.rx,I=parse(R.ini),F=parse(R.fim),vl=visLojas(),to
   return `Kostta RH · Relatório de experiência\n${todas?'Todas as lojas':loja().nome} · ${br(R.ini)} a ${br(R.fim)}\n\nEstiveram em experiência: ${per.length}\nEntraram: ${ent.length} (${nm(ent)})\nSaíram: ${sai.length}${sai.length?' ('+sai.map(x=>x.f.nome+': '+(x.sd.tipo==='efet'?'efetivado':x.sd.tipo==='nao'?'não renovado':'desligado')).join(', ')+')':''}\nEm experiência em ${br(R.fim)}: ${fim.length} (${nm(fim)})`}
 V.funcionarios=()=>{
   const q=UI.busca.toLowerCase();
-  const fs=S.func.filter(f=>f.lojaId===S.loja&&f.status==='ativo'&&(!UI.fsetor||f.setorId===UI.fsetor)&&(!q||f.nome.toLowerCase().includes(q)));
+  const fs=S.func.filter(f=>f.lojaId===S.loja&&f.status==='ativo'&&(!UI.fsetor||f.setorId===UI.fsetor)&&(!q||f.nome.toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   return `<div class="head"><div><h1>Colaboradores de ${esc(loja().nome)}</h1><p>Cadastro com folgas, rodízio de domingo e turnos. Para alterar, clique no nome ou em Editar. A prioridade 1 ou 2 vale para intermediários: o 1 cobre a abertura e o 2 o fechamento.</p></div>
   <div class="ctl"><input type="text" id="busca" placeholder="Buscar por nome" value="${esc(UI.busca)}" aria-label="Buscar por nome"><select id="ffs" aria-label="Filtrar setor">${optSet(UI.fsetor,'Todos os setores')}</select><a class="btn ghost" href="#quarentena">Desligados</a><button class="btn" data-act="func" data-edit>Novo colaborador</button></div></div>
   <div class="scroll"><table class="stack fcol"><thead><tr><th>Nome</th><th>Setor</th><th>Folgas</th><th>Rodízio</th><th>Turno semana</th><th>Turno domingo</th><th>Prior.</th><th>Experiência</th><th></th></tr></thead><tbody>
@@ -905,7 +905,7 @@ V.feriados=()=>{
   </tbody></table></div>`;
 };
 V.quarentena=()=>{
-  const fs=S.func.filter(f=>f.lojaId===S.loja&&f.status==='desligado');
+  const fs=S.func.filter(f=>f.lojaId===S.loja&&f.status==='desligado').sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   return `<div class="head"><div><h1>Desligados (quarentena)</h1><p>Colaboradores desligados saem da escala, mas o cadastro e o histórico continuam disponíveis para consulta. Ficam na quarentena sem prazo, de forma permanente.</p></div><div class="ctl"><a class="btn ghost" href="#funcionarios">Voltar para colaboradores</a></div></div>
   <div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Setor</th><th>Admissão</th><th>Desligamento</th><th>Motivo</th><th>Desligado há</th><th></th></tr></thead><tbody>
   ${fs.map(f=>{const dd=Math.round((TODAY-parse(f.desl.data))/864e5);return `<tr><td data-l="Nome"><b>${esc(f.nome)}</b><br><span class="mut nw" style="font-size:13px">mat. ${esc(f.mat)}</span></td><td data-l="Setor">${esc(setor(f.setorId)?.nome)}</td><td data-l="Admissão" class="nw">${br(f.adm)}</td><td data-l="Desligamento" class="nw">${br(f.desl.data)}</td><td data-l="Motivo">${esc(f.desl.motivo)}</td><td data-l="Desligado há" class="nw">${dd} dias <span class="tag t-mut">Em quarentena</span></td><td data-l=""><button class="link" data-act="reat" data-id="${f.id}" data-edit>Reativar</button></td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Nenhum desligado nesta loja.</td></tr>'}
@@ -920,7 +920,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.47',data:'19/12/2026',base:'Protótipo v44',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.48',data:'19/12/2026',base:'Protótipo v45',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
