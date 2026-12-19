@@ -920,7 +920,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.45',data:'19/12/2026',base:'Protótipo v42',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.46',data:'19/12/2026',base:'Protótipo v43',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
@@ -1089,11 +1089,13 @@ function hxAvisos(f,k,min){const a=[];if(!f||!k||!min)return a;const d=parse(k);
   if(fe&&fe.fechada)a.push(`${br(k)} é ${fe.nome}, com a loja fechada.`);
   else if(!WORK.has(code))a.push(`Na escala, ${br(k)} está como ${(LBL[code]||code).toLowerCase()} para ${f.nome}. A rede não usa trabalho na folga (dobra).`);
   return a}
-function hxPrev(){const H=UI.hx,f=S.func.find(x=>x.id===H.f),p=H.p||hxSug(H.d),min=hxMin(H.i,H.e);
-  if(!f)return '<p class="mut" style="margin:14px 0 0">Escolha o colaborador para ver o valor da hora.</p>';
-  if(!f.salario)return `<div class="cta" style="margin:14px 0 0"><span><b>${esc(f.nome)} está sem salário base.</b> Cadastre no cadastro do colaborador para calcular.</span><button class="btn sm" data-act="func" data-id="${f.id}">Abrir cadastro</button></div>`;
-  const c=hxCalc(f.salario,p,min),av=hxAvisos(f,H.d,min);
-  return `<div class="hxres"><div><span>Salário base</span><b>${moeda(f.salario)}</b></div><div><span>Valor da hora · ${HXP[p].nome.toLowerCase()}</span><b>${moeda(c.vh)}</b></div><div><span>Total de horas</span><b>${min?hDur(min)+' <small>('+hDec(min)+' h)</small>':'—'}</b></div><div class="tot"><span>Valor a pagar</span><b>${min?moeda(c.valor):'—'}</b></div></div>${av.map(t=>`<p class="hxav">${esc(t)}</p>`).join('')}`}
+function hxPrev(){const H=UI.hx,f=S.func.find(x=>x.id===H.f),p=H.p||hxSug(H.d),min=hxMin(H.i,H.e),s=f&&setor(f.setorId);
+  const quem=f?`<div class="hxwho"><b>${esc(f.nome)}</b><small>${esc(s?s.nome:'')}${f.mat?' · matrícula '+esc(f.mat):''}</small></div>`:'';
+  if(!f)return `<p class="hxlab">Valor a pagar</p><p class="hxbig hxoff">R$ 0,00</p><p class="hxhint">Escolha o colaborador, o dia e o horário para ver o valor.</p>`;
+  if(!f.salario)return `${quem}<p class="hxhint">Sem salário base no cadastro. Cadastre para calcular as horas.</p><button class="btn sm hxbtn" data-act="func" data-id="${f.id}">Abrir cadastro</button>`;
+  const c=hxCalc(f.salario,p,min),av=hxAvisos(f,H.d,min),fe=H.d&&ferOf(H.d),d=H.d&&parse(H.d);
+  return `${quem}<p class="hxlab">Valor a pagar</p><p class="hxbig${min?'':' hxoff'}">${moeda(min?c.valor:0)}</p>
+  <dl class="hxdl"><div><dt>Dia</dt><dd>${d?br(d)+' · '+DOWL[d.getDay()]+(fe?' · '+esc(fe.nome):''):'—'}</dd></div><div><dt>Horário</dt><dd>${min?H.i+' às '+H.e:'—'}</dd></div><div><dt>Total de horas</dt><dd>${min?hDur(min)+' <small>('+hDec(min)+' h)</small>':'—'}</dd></div><div><dt>${HXP[p].nome}</dt><dd>${moeda(c.vh)} por hora</dd></div><div><dt>Salário base</dt><dd>${moeda(f.salario)}</dd></div></dl>${av.map(t=>`<p class="hxav">${esc(t)}</p>`).join('')}`}
 const hxUpd=()=>{const b=$('#hxprev');if(b){b.innerHTML=hxPrev();permUI(b)}};
 function hxIn(t){const H=UI.hx,k={hxf:'f',hxd:'d',hxi:'i',hxe:'e',hxo:'obs'}[t.id];H[k]=t.value;
   if(t.id==='hxd'){H.p=hxSug(H.d);H.pMan=false;main.querySelectorAll('[data-hxp]').forEach(x=>x.checked=x.dataset.hxp===H.p)}hxUpd()}
@@ -1122,13 +1124,13 @@ V.horasextras=()=>{
   const rs=Object.values(pf).map(L=>({id:L[0].funcId,nome:L[0].nome,setor:L[0].setor,n:L.length,min:L.reduce((s,x)=>s+x.min,0),v:c2(L.reduce((s,x)=>s+x.valor,0)),rec:L.every(x=>x.rec)})).sort((a,b)=>a.nome<b.nome?-1:1);
   const semSal=fs.filter(f=>!f.salario).length,mt=MES[m0.getMonth()]+' de '+m0.getFullYear();
   return `<div class="head"><div><h1>Horas extras</h1><p>Lance as horas pelo dia, hora inicial e hora final. O valor sai do salário base do cadastro do colaborador. Tudo fica guardado para o relatório de horas pagas e o recibo.</p></div><div class="ctl"><a class="btn ghost" href="#horaspagas" data-p="hx_rel">Relatório de horas pagas</a></div></div>
-  <section class="hxf noprint" data-edit="hx"><h2>Novo lançamento · ${esc(loja().nome)}</h2>${semSal?`<p class="mut" style="margin:-6px 0 12px;font-size:14px">${semSal} ${semSal>1?'colaboradores ainda estão':'colaborador ainda está'} sem salário base no cadastro.</p>`:''}<div class="fg">
-  <label class="full">Colaborador<select id="hxf"><option value="">Escolha o colaborador</option>${fs.map(f=>`<option value="${f.id}"${f.id===H.f?' selected':''}>${esc(f.nome)} · ${esc((setor(f.setorId)||{}).nome||'')}${f.salario?'':' (sem salário base)'}</option>`).join('')}</select></label>
-  <label class="full">Dia em que as horas foram feitas<input type="date" id="hxd" value="${H.d}"></label>
-  <label>Hora inicial<input type="time" id="hxi" value="${H.i}"></label><label>Hora final<input type="time" id="hxe" value="${H.e}"></label>
-  <fieldset><legend>Padrão de cálculo</legend><div class="hxp">${Object.entries(HXP).map(([k,v])=>`<label class="chk"><input type="checkbox" data-hxp="${k}"${k===p?' checked':''}><span>${v.nome}<small>Salário base ÷ 210${v.x}</small></span></label>`).join('')}</div><p class="mut" style="font-size:13px;margin:6px 0 0">O padrão é Horas normais. Ao escolher um domingo ou feriado, muda sozinho para 100%. Pode trocar.</p></fieldset>
-  <label class="full">Observação (opcional)<input type="text" id="hxo" value="${esc(H.obs)}" placeholder="Ex.: cobertura do fechamento, inventário"></label></div>
-  <div id="hxprev">${hxPrev()}</div><div class="acts" style="justify-content:flex-start"><button class="btn" data-act="hxlancar">Lançar horas</button></div></section>
+  <div class="hxwrap noprint" data-edit="hx"><section class="hxf"><div class="hxtop"><h2>Novo lançamento</h2><span class="hxloja">${esc(loja().nome)}</span></div>${semSal?`<p class="hxnote">${semSal} ${semSal>1?'colaboradores ainda estão':'colaborador ainda está'} sem salário base no cadastro.</p>`:''}
+  <p class="hxstep"><i>1</i>Colaborador</p><select id="hxf" class="hxin"><option value="">Escolha o colaborador</option>${fs.map(f=>`<option value="${f.id}"${f.id===H.f?' selected':''}>${esc(f.nome)} · ${esc((setor(f.setorId)||{}).nome||'')}${f.salario?'':' (sem salário base)'}</option>`).join('')}</select>
+  <p class="hxstep"><i>2</i>Quando</p><div class="hxrow"><label>Dia<input type="date" id="hxd" class="hxin" value="${H.d}"></label><label>Início<input type="time" id="hxi" class="hxin" value="${H.i}"></label><label>Fim<input type="time" id="hxe" class="hxin" value="${H.e}"></label></div>
+  <p class="hxstep"><i>3</i>Padrão de cálculo</p><div class="hxchips" role="group" aria-label="Padrão de cálculo">${Object.entries(HXP).map(([k,v])=>`<label class="hxchip"><input type="checkbox" data-hxp="${k}"${k===p?' checked':''}><span>${v.nome}</span></label>`).join('')}</div><p class="hxtip">Domingo e feriado mudam sozinhos para 100%.</p>
+  <p class="hxstep"><i>4</i>Observação <small>opcional</small></p><input type="text" id="hxo" class="hxin" value="${esc(H.obs)}" placeholder="Ex.: cobertura do fechamento, inventário">
+  <button class="btn hxgo" data-act="hxlancar">Lançar horas</button></section>
+  <aside class="hxsum" id="hxprev" aria-live="polite">${hxPrev()}</aside></div>
   <section><div class="hxhead"><h2>Lançamentos de ${mt}</h2><div class="ctl"><button class="btn ghost sm" data-act="hxmes" data-v="-1" aria-label="Mês anterior">‹</button><button class="btn ghost sm" data-act="hxmes" data-v="1" aria-label="Próximo mês">›</button></div></div>
   ${xs.length?`<div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Dia</th><th>Colaborador</th><th>Setor</th><th>Horário</th><th class="num">Horas</th><th>Padrão</th><th class="num">Valor da hora</th><th class="num">Valor</th><th>Recibo</th><th></th></tr></thead><tbody>
   ${xs.map(x=>`<tr><td data-l="Dia">${br(x.data)} <span class="mut">${DOW[parse(x.data).getDay()]}</span></td><td data-l="Colaborador"><b>${esc(x.nome)}</b>${x.obs?`<br><small class="mut">${esc(x.obs)}</small>`:''}</td><td data-l="Setor">${esc(x.setor)}</td><td data-l="Horário">${x.ini} às ${x.fim}</td><td class="num" data-l="Horas">${hDur(x.min)}</td><td data-l="Padrão">${HXP[x.padrao].nome}</td><td class="num" data-l="Valor da hora">${moeda(x.vh)}</td><td class="num" data-l="Valor"><b>${moeda(x.valor)}</b></td><td data-l="Recibo">${x.rec?`<span class="tag t-ok">Impresso ${brs(parse(x.rec))}</span>`:'<span class="mut">—</span>'}</td><td><button class="link" data-act="hxdel" data-id="${x.id}" data-edit="hx">Excluir</button></td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">Nenhuma hora extra lançada em ${mt} nesta loja.</p>`}</section>
