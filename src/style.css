@@ -356,3 +356,24 @@ button.tagbt{border:0;cursor:pointer;font-family:inherit}button.tagbt:hover{outl
 .fed td .tgx{display:block;font:inherit;font-size:11px;font-weight:700;line-height:1.2;color:#fff;background:var(--warn);border:0;border-radius:3px;padding:2px 5px;margin-top:2px;cursor:pointer;text-align:left}.fed td .tgx:hover{background:var(--red)}
 .ljchk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px}.ljchk .ljall{grid-column:1/-1}.ljchk label.chk{display:flex;align-items:center;gap:8px;font-weight:500}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.hxf{max-width:780px;border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:0 0 32px}
+.hxf h2{margin:0 0 14px}
+.hxp{display:flex;flex-wrap:wrap;gap:4px 26px}
+.hxp label.chk span{display:flex;flex-direction:column;line-height:1.25}.hxp label.chk small{font-weight:400;color:var(--mut);font-size:13px}
+.hxres{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));border-top:2px solid var(--ink);margin:18px 0 4px}
+.hxres div{padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}.hxres span{display:block;font-size:13px;color:var(--mut)}
+.hxres b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}.hxres small{font-size:13px;font-weight:500;color:var(--mut)}.hxres .tot b{color:var(--brand-ink)}
+.hxav{color:var(--warn);font-weight:600;font-size:14px;margin:8px 0 0}
+.hxhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+tr.hxtot td{border-top:2px solid var(--ink)}
+body.mob tr.hxtot{display:none}
+.recwrap{background:#fff;color:#000;border:1px solid var(--line);border-radius:6px;padding:18px;margin:6px 0 4px;overflow-x:auto}
+.rec{font-family:Calibri,Carlito,Arial,sans-serif;color:#000;font-size:13px;min-width:560px}
+.rec table{width:100%;border-collapse:collapse;margin:0 0 20px}
+.rec th,.rec td{border:1px solid #000;padding:5px 7px;color:#000}
+.rec-cab th{text-align:left;width:31%;font-weight:700}.rec-cab td{text-align:center}.rec-cab td.mat{width:17%}
+.rec-it thead th{text-align:center;font-weight:700}.rec-it .v{text-align:right;white-space:nowrap}
+.rec-it tfoot td.nb{border:0}.rec-it tfoot .tl{text-align:center;font-weight:700}
+.rec-ass{display:flex;flex-wrap:wrap;gap:8px 34px;margin:30px 0 0}
+#prx{display:none}
+@media print{body.prx>*:not(#prx){display:none!important}body.prx #prx{display:block;padding:8mm 4mm}body.prx .rec{font-size:12pt;min-width:0}}

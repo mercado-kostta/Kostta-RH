@@ -13,7 +13,7 @@ const NIVEIS = ['rh', 'dir', 'ger', 'op', 'enc', 'col'];
 // horarios: um quadro de horários só, para todas as lojas (App 0.39)
 const REDE = ['lojas', 'ref', 'fer', 'turnos', 'horarios', 'contatos', 'evSeed', 'perm'];
 // Permissões que gravam os dados da loja (o banco confere de novo: 007_permissoes.sql)
-const GRAVA = ['escala_aj', 'finalizar', 'cad_ed', 'cand_ed', 'exp'];
+const GRAVA = ['escala_aj', 'finalizar', 'cad_ed', 'cand_ed', 'exp', 'hx'];
 const podeGravar = S => acesso && !acesso.offline && (acesso.nivel === 'rh' || (['dir', 'ger', 'op'].includes(acesso.nivel) && GRAVA.some(k => ((S.perm || {})[acesso.nivel] || {})[k])));
 const POR_COLAB = ['occ', 'he', 'aj', 'hdia']; // chaves "idColaborador|data"
 const FORA = ['usuarios', 'loja', 'div']; // acessos e divergências têm tabela própria; loja é a escolha da tela

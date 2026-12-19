@@ -90,13 +90,15 @@ const PERMS=[
  ['Candidatos','cand_ed','Cadastrar candidatos e registrar entrevistas','pc',[]],
  ['Avisos','exp','Ver e decidir os avisos de experiência (5 dias antes de cada período de 30, 60 e 90 dias)','pc',[]],
  ['Avisos','exp_rel','Ver o relatório de experiência','pc',['dir']],
+ ['Horas extras','hx','Lançar horas extras, ver o salário base e gerar recibos','pc',[]],
+ ['Horas extras','hx_rel','Ver o relatório de horas pagas','pc',['dir']],
  ['Divergências','div_ver','Ver as divergências sinalizadas','pc',['dir','ger']],
  ['Divergências','div_res','Responder e resolver divergências','pc',[]],
  ['Celular','cel_div','Sinalizar divergência na escala pelo celular','cel',['enc','col']]];
 const PNIV={pc:['dir','ger'],cel:['enc','col']};
 const PDEP={escala_aj:'painel',imprimir:'painel',finalizar:'painel',rel:'painel',exp:'painel',cad_ed:'cad_ver',cand_ed:'cand_ver',div_res:'div_ver'};
 const permNorm=x=>{const o={};for(const n of ['dir','ger','enc','col']){const v=(x&&x[n])||{};o[n]={};for(const [,k,,tp,def] of PERMS)if(PNIV[tp].includes(n))o[n][k]=typeof v[k]==='boolean'?v[k]:def.includes(n)}return o};
-const norm=()=>{S.perm=permNorm(S.perm);if(!S.cand){S.cand=seedCand();seedExp(S)}S.contatos=S.contatos||{dir:{nome:'Diretoria',zap:''}};S.contatos.rh=S.contatos.rh||{nome:'RH Kostta',zap:''};S.div=S.div||[];S.lojas.forEach(l=>{l.ger=l.ger||{nome:'Gerência '+l.nome,zap:''}});S.he=S.he||{};S.hdia=S.hdia||{};S.aj=S.aj||{};S.ajustes=S.ajustes||[];S.versoes=S.versoes||[];migrarHorarios();if(!S.org){S.org=[];S.lojas.forEach(l=>orgPadrao(l.id))}if(!S.evSeed){S.evSeed=1;if(S.lojas.some(l=>l.id==='l3'))S.fer.push({id:uid(),data:'2026-12-14',nome:'Inventário anual',tipo:'Evento da loja',lojas:'l3',fechada:false,hor:{A:'',I:'',F:''},obs:'Contagem após o fechamento; reforço no fechamento'})}S.usuarios=(S.usuarios||[]).map(u=>u.nivel==='op'?{...u,nivel:'ger'}:u);if(S.perm)delete S.perm.op;if(!S.usuarios.length)S.usuarios=[{id:'u1',nome:'Fábio',email:'rh@kostta.example',nivel:'rh',lojas:'all'},{id:'u2',nome:'Diretoria Kostta',email:'diretoria@kostta.example',nivel:'dir',lojas:'all'},...S.lojas.map((l,i)=>({id:'u'+(3+i),nome:'Gerência '+l.nome,email:'gerencia'+(l.cod||i)+'@kostta.example',nivel:'ger',lojas:l.id}))];expMigrar()};norm();
+const norm=()=>{S.perm=permNorm(S.perm);if(!S.cand){S.cand=seedCand();seedExp(S)}S.contatos=S.contatos||{dir:{nome:'Diretoria',zap:''}};S.contatos.rh=S.contatos.rh||{nome:'RH Kostta',zap:''};S.div=S.div||[];S.lojas.forEach(l=>{l.ger=l.ger||{nome:'Gerência '+l.nome,zap:''}});S.he=S.he||{};S.hx=S.hx||[];S.hdia=S.hdia||{};S.aj=S.aj||{};S.ajustes=S.ajustes||[];S.versoes=S.versoes||[];migrarHorarios();if(!S.org){S.org=[];S.lojas.forEach(l=>orgPadrao(l.id))}if(!S.evSeed){S.evSeed=1;if(S.lojas.some(l=>l.id==='l3'))S.fer.push({id:uid(),data:'2026-12-14',nome:'Inventário anual',tipo:'Evento da loja',lojas:'l3',fechada:false,hor:{A:'',I:'',F:''},obs:'Contagem após o fechamento; reforço no fechamento'})}S.usuarios=(S.usuarios||[]).map(u=>u.nivel==='op'?{...u,nivel:'ger'}:u);if(S.perm)delete S.perm.op;if(!S.usuarios.length)S.usuarios=[{id:'u1',nome:'Fábio',email:'rh@kostta.example',nivel:'rh',lojas:'all'},{id:'u2',nome:'Diretoria Kostta',email:'diretoria@kostta.example',nivel:'dir',lojas:'all'},...S.lojas.map((l,i)=>({id:'u'+(3+i),nome:'Gerência '+l.nome,email:'gerencia'+(l.cod||i)+'@kostta.example',nivel:'ger',lojas:l.id}))];expMigrar()};norm();
 let VER=0;
 const UI={ori:(()=>{try{return localStorage.getItem('kostta-rh-ori')||'auto'}catch(e){return 'auto'}})(),lay:(()=>{try{return localStorage.getItem('kostta-rh-lay')||'folha'}catch(e){return 'folha'}})(),modo:'setor',colab:'',perfil:'editor',mes:new Date(TODAY.getFullYear(),TODAY.getMonth(),1),setor:'',dia:TK,busca:'',fsetor:''};
 function TUR(id){return (S.turnos||[]).find(t=>t.id===id)}
@@ -137,9 +139,9 @@ const pode=k=>UI.perfil==='editor'||(k!=='tudo'&&!!((S.perm||{})[NIVP[UI.perfil]
 const isRO=()=>MQ.matches||!pode('escala_aj');
 /* ação -> permissão que ela exige (o que não está aqui é só da Gerência de RH) */
 const ACT_P={cell:'escala_aj',gap:'escala_aj',apsug:'escala_aj',todas:'escala_aj',desfazer:'escala_aj',desfazertudo:'escala_aj',voltar:'escala_aj',descartar:'escala_aj',salvar:'escala_aj',quadro:'escala_aj',apfix:'escala_aj',
-  finalizar:'finalizar',publicar:'finalizar',verimp:'imprimir',zaprel:'rel',expdec:'exp',zapexp:'exp',expdlg:'exp',divres:'div_res',
+  finalizar:'finalizar',publicar:'finalizar',verimp:'imprimir',zaprel:'rel',expdec:'exp',zapexp:'exp',expdlg:'exp',divres:'div_res',hxlancar:'hx',hxdel:'hx',hxrec:'hx',recprint:'hx',
   cand:'cand_ed',addent:'cand_ed',admitir:'cad_ed',func:'cad_ed',desl:'cad_ed',reat:'cad_ed',setor:'cad_ed',org:'cad_ed',delorg:'cad_ed',orgpadrao:'cad_ed'};
-const ROUTE_P={painel:'painel',escala:'painel',entrega:'imprimir',relatorio:'rel',divergencias:'div_ver',experiencia:'exp_rel',candidatos:'cand_ver',funcionarios:'cad_ver',quarentena:'cad_ver',lojas:'cad_ver',setores:'cad_ver',horarios:'cad_ver',organograma:'cad_ver',feriados:'cad_ver',perfis:'tudo'};
+const ROUTE_P={painel:'painel',escala:'painel',entrega:'imprimir',relatorio:'rel',divergencias:'div_ver',experiencia:'exp_rel',horasextras:'hx',horaspagas:'hx_rel',candidatos:'cand_ver',funcionarios:'cad_ver',quarentena:'cad_ver',lojas:'cad_ver',setores:'cad_ver',horarios:'cad_ver',organograma:'cad_ver',feriados:'cad_ver',perfis:'tudo'};
 const rOk=r=>pode(ROUTE_P[r]||'tudo');
 let DP='tudo'; // permissão do diálogo aberto (vale para o botão Salvar dele)
 const permDe=el=>el.dataset.edit||el.dataset.p||ACT_P[el.dataset.act]||'tudo';
@@ -918,7 +920,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.42',data:'19/12/2026',base:'Protótipo v39',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.43',data:'19/12/2026',base:'Protótipo v40',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
@@ -960,12 +962,14 @@ function dlgFunc(id,pre){
   <label>Setor${sel('set',setoresL().map(s=>[s.id,s.nome]),f.setorId)}</label><label>Rodízio de domingo${sel('rod',Object.entries(ROD),f.rod)}</label>
   <label>Folga semanal${sel('fs',days6,f.fs)}</label><label id="lfc">Folga compensatória${sel('fc',days6,f.fc)}</label>
   <label>Horário de seg. a sáb.${selHor('hsem',f.setorId,f.hSem||(setor(f.setorId)?.hor||{})[f.tSem],'sem')}</label><label id="lhdom">Horário no domingo${selHor('hdom',f.setorId,f.hDom||(setor(f.setorId)?.hor||{})[f.tDom],'dom')}</label>
+  ${pode('hx')?`<fieldset><legend>Horas extras</legend><div class="fg"><label>Salário base (R$)<input type="text" id="sal" inputmode="decimal" placeholder="Ex.: 1.850,00" value="${f.salario?f.salario.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):''}"></label><label>CNPJ (se for outra empresa)<input type="text" id="fcnpj" value="${esc(f.cnpj||'')}" inputmode="numeric"></label><label class="full">Empresa no recibo (deixe vazio para usar a da loja${loja().empresa?': '+esc(loja().empresa):''})<input type="text" id="femp" value="${esc(f.empresa||'')}"></label></div><p class="mut" style="font-size:13px;margin:8px 0 0">O cálculo das horas extras usa este salário: hora normal = salário ÷ 210; a 70% = × 1,70; a 100% = × 2.</p></fieldset>`:''}
   <p class="full mut" id="ndnota" style="font-size:13px;margin:-4px 0 0"><span id="ndtxt">Não trabalha domingo</span>: fica fora do rodízio, o domingo é sempre folga (FD) e não há folga compensatória. Vale com qualquer horário.</p>
   <label class="full">Prioridade entre intermediários${sel('pri',[['','Sem prioridade'],[1,'1: cobre a abertura primeiro'],[2,'2: cobre o fechamento primeiro']],f.pri||'')}</label>
   <fieldset><legend>Período de experiência</legend>${exi&&(expAvisa(exi)||exi.dias<0)&&pode('exp')?`<div class="cta crit" style="margin:0 0 10px"><span><b>${urg(exi).txt}:</b> período de ${exi.etapa} dias em ${br(exi.venc)}.</span><button class="btn sm" data-act="expdlg" data-id="${f.id}">Decidir e avisar</button></div>`:''}<div class="h3e"><label>30 dias${sel('e30',[['pendente','Pendente'],['renovado','Renovado'],['nao','Não renovar']],ex.d30)}</label><label>60 dias${sel('e60',[['pendente','Pendente'],['renovado','Renovado'],['nao','Não renovar']],ex.d60||'pendente')}</label><label>90 dias${sel('e90',[['pendente','Pendente'],['efetivado','Efetivado'],['nao','Não efetivar']],ex.d90)}</label></div><p class="mut" style="font-size:13px;margin:8px 0 0" id="expvenc">Vencimentos pela admissão: ${EXP_P.map(p=>p+' dias em '+br(addD(parse(f.adm||TK),p-1))).join(', ')}. O aviso aparece 5 dias antes de cada um.</p></fieldset>
   ${cand?`<fieldset><legend>Do processo seletivo</legend><p style="margin:0 0 6px;font-size:14px">Origem: ${esc(cand.origem)} · ${cand.ent.length} ${cand.ent.length===1?'entrevista':'entrevistas'}</p><ul class="ents">${cand.ent.map(x=>`<li>${br(x.data)} · ${esc(x.tipo)} · ${esc(x.quem)}${x.nota?` · nota ${x.nota}`:''}<small>${esc(x.parecer||x.res)}</small></li>`).join('')}</ul></fieldset>`:''}</div>${acts()}`);
   onOk=()=>{const o={nome:val('nome').toUpperCase(),mat:val('mat'),adm:val('adm')||TK,setorId:val('set'),rod:val('rod'),fs:+val('fs'),fc:+val('fc'),hSem:val('hsem'),hDom:val('hdom'),tSem:(HOR(val('hsem'))||{}).turno,tDom:(HOR(val('hdom'))||{}).turno,pri:val('pri')?+val('pri'):null,exp:{d30:val('e30'),d60:val('e60'),d90:val('e90'),hist:(f.exp&&f.exp.hist||[]).slice()}};
     if(o.rod==='ND'||(HOR(o.hSem)||{}).semDom){o.hDom=o.hSem;o.tDom=o.tSem;o.fc=f.fc&&f.fc!==o.fs?f.fc:(o.fs%6)+1}
+    if(dlg.querySelector('#sal')){const sv=numBR(val('sal'));if(Number.isNaN(sv))return 'Salário base inválido. Escreva, por exemplo, 1.850,00.';o.salario=sv;o.empresa=val('femp');o.cnpj=val('fcnpj')}
     if(!o.nome)return 'Informe o nome.';if(o.fs===o.fc)return 'Escolha dois dias de folga diferentes.';if(!o.setorId)return 'Cadastre um setor antes.';if(!o.hSem||!o.hDom)return 'Escolha os horários. Se a lista estiver vazia, cadastre o horário no quadro de horários e ligue o turno ao setor.';
     if(o.exp.d90!=='pendente'&&o.exp.d60==='pendente')o.exp.d60='renovado';if(o.exp.d60!=='pendente'&&o.exp.d30==='pendente')o.exp.d30='renovado';
     if(o.exp.d30==='nao'&&o.exp.d60!=='pendente')return 'Com o período de 30 dias como Não renovar, deixe os de 60 e 90 dias como Pendente.';if(o.exp.d60==='nao'&&o.exp.d90!=='pendente')return 'Com o período de 60 dias como Não renovar, deixe o de 90 dias como Pendente.';
@@ -1036,12 +1040,13 @@ function dlgTurno(id){
 }
 function dlgLoja(id){
   const l=S.lojas.find(x=>x.id===id)||{nome:'',cidade:'',cod:''};
-  open(`<h2>${id?'Editar loja':'Nova loja'}</h2><p class="sub">${id?'':'A loja nova pode começar com os setores de outra loja. O quadro de horários é o mesmo para todas.'}</p><div class="fg"><label>Nome<input type="text" id="nome" value="${esc(l.nome)}"></label><label>Código<input type="text" id="cod" value="${esc(l.cod)}"></label><label class="full">Cidade ou bairro<input type="text" id="cid" value="${esc(l.cidade)}"></label><label class="full">Gerência (conversa no WhatsApp)<input type="text" id="gn" value="${esc(l.ger?l.ger.nome:'')}"></label>
+  open(`<h2>${id?'Editar loja':'Nova loja'}</h2><p class="sub">${id?'':'A loja nova pode começar com os setores de outra loja. O quadro de horários é o mesmo para todas.'}</p><div class="fg"><label>Nome<input type="text" id="nome" value="${esc(l.nome)}"></label><label>Código<input type="text" id="cod" value="${esc(l.cod)}"></label><label class="full">Cidade ou bairro<input type="text" id="cid" value="${esc(l.cidade)}"></label><label class="full">Gerência (conversa no WhatsApp)<input type="text" id="gn" value="${esc(l.ger?l.ger.nome:'')}"></label><label class="full">Empresa no recibo de horas (razão social)<input type="text" id="emp" value="${esc(l.empresa||'')}"></label><label>CNPJ<input type="text" id="cnpj" value="${esc(l.cnpj||'')}" inputmode="numeric"></label>
   ${id||!S.lojas.length?'':`<label class="full">Copiar os setores de${sel('cp',[['','Não copiar'],...S.lojas.map(x=>[x.id,x.nome])],S.loja)}</label>`}</div>${acts()}`);
   onOk=()=>{const nome=val('nome');if(!nome)return 'Informe o nome da loja.';
     const ger={nome:val('gn')||'Gerência '+nome};
-    if(id)Object.assign(l,{nome,cod:val('cod'),cidade:val('cid'),ger});
-    else{const nid=uid(),cp=dlg.querySelector('#cp')?val('cp'):'';S.lojas.push({id:nid,nome,cod:val('cod'),cidade:val('cid'),ger});if(!S.lojas.some(x=>x.id===S.loja)||S.lojas.length===1)S.loja=nid;
+    const empresa=val('emp'),cnpj=val('cnpj');
+    if(id)Object.assign(l,{nome,cod:val('cod'),cidade:val('cid'),ger,empresa,cnpj});
+    else{const nid=uid(),cp=dlg.querySelector('#cp')?val('cp'):'';S.lojas.push({id:nid,nome,cod:val('cod'),cidade:val('cid'),ger,empresa,cnpj});if(!S.lojas.some(x=>x.id===S.loja)||S.lojas.length===1)S.loja=nid;
       if(cp){S.setores.filter(s=>s.lojaId===cp).forEach(s=>{S.setores.push({...JSON.parse(JSON.stringify(s)),id:uid(),lojaId:nid})});syncH()}}
     log(`${id?'Editou':'Cadastrou'} a loja ${nome}`);return true};
 }
@@ -1061,6 +1066,108 @@ function dlgFer(id){
   onOk.id=id;
 }
 
+/* ---------- horas extras ---------- */
+// Padrões de cálculo: hora normal = salário base ÷ 210; a 70% = × 1,70; a 100% = × 2
+const HXP={N:{nome:'Horas normais',rec:'HORAS NORMAIS',f:1,x:''},P70:{nome:'Horas a 70%',rec:'HORAS EXTRAS 70%',f:1.7,x:' × 1,70'},P100:{nome:'Horas a 100%',rec:'HORAS EXTRAS 100%',f:2,x:' × 2'}};
+const c2=v=>Math.round((v+1e-9)*100)/100;           // centavos
+const rInt=v=>Math.floor(c2(v)+0.5);                  // total do recibo: até 0,49 desce, de 0,50 em diante sobe
+const moeda=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const moedaI=v=>'R$ '+(v||0).toLocaleString('pt-BR');
+const numBR=s=>{s=String(s||'').replace(/R\$|\s/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=Number(s);return isFinite(n)&&n>=0?n:NaN};
+const hxMin=(i,f)=>{if(!i||!f)return 0;let m=hm(f)-hm(i);if(m<=0)m+=1440;return m};
+const hDur=m=>Math.floor(m/60)+'h'+(m%60?pad(m%60):'');
+const hDec=m=>(m/60).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+// valor da hora em centavos; valor a pagar = valor da hora × horas, em centavos
+const hxCalc=(sal,p,min)=>{const vh=c2(sal/210*HXP[p].f);return {vh,valor:c2(vh*min/60)}};
+const hxSug=k=>{if(!k)return 'P70';return parse(k).getDay()===0||ferOf(k)?'P100':'P70'};
+const empresaDe=f=>{const l=S.lojas.find(x=>x.id===f.lojaId)||{};return {nome:f.empresa||l.empresa||'',cnpj:f.cnpj||l.cnpj||''}};
+// Avisos (só sinaliza, nunca trava): limite de 1h30 por dia e trabalho na folga
+function hxAvisos(f,k,min){const a=[];if(!f||!k||!min)return a;const d=parse(k);
+  const ja=S.hx.filter(x=>x.funcId===f.id&&x.data===k).reduce((s,x)=>s+x.min,0);
+  if(min+ja>90)a.push(`Passa de 1h30 no dia (${hDur(min+ja)}${ja?', somando o que já foi lançado':''}). A regra da rede é no máximo 1h30 por dia.`);
+  const fe=ferOf(k),ck=f.id+'|'+k;let code=S.occ[ck]||base(f,d);if(S.hdia&&S.hdia[ck])code='A';
+  if(fe&&fe.fechada)a.push(`${br(k)} é ${fe.nome}, com a loja fechada.`);
+  else if(!WORK.has(code))a.push(`Na escala, ${br(k)} está como ${(LBL[code]||code).toLowerCase()} para ${f.nome}. A rede não usa trabalho na folga (dobra).`);
+  return a}
+function hxPrev(){const H=UI.hx,f=S.func.find(x=>x.id===H.f),p=H.p||hxSug(H.d),min=hxMin(H.i,H.e);
+  if(!f)return '<p class="mut" style="margin:14px 0 0">Escolha o colaborador para ver o valor da hora.</p>';
+  if(!f.salario)return `<div class="cta" style="margin:14px 0 0"><span><b>${esc(f.nome)} está sem salário base.</b> Cadastre no cadastro do colaborador para calcular.</span><button class="btn sm" data-act="func" data-id="${f.id}">Abrir cadastro</button></div>`;
+  const c=hxCalc(f.salario,p,min),av=hxAvisos(f,H.d,min);
+  return `<div class="hxres"><div><span>Salário base</span><b>${moeda(f.salario)}</b></div><div><span>Valor da hora · ${HXP[p].nome.toLowerCase()}</span><b>${moeda(c.vh)}</b></div><div><span>Total de horas</span><b>${min?hDur(min)+' <small>('+hDec(min)+' h)</small>':'—'}</b></div><div class="tot"><span>Valor a pagar</span><b>${min?moeda(c.valor):'—'}</b></div></div>${av.map(t=>`<p class="hxav">${esc(t)}</p>`).join('')}`}
+const hxUpd=()=>{const b=$('#hxprev');if(b){b.innerHTML=hxPrev();permUI(b)}};
+function hxIn(t){const H=UI.hx,k={hxf:'f',hxd:'d',hxi:'i',hxe:'e',hxo:'obs'}[t.id];H[k]=t.value;
+  if(t.id==='hxd'&&!H.pMan){H.p=hxSug(H.d);main.querySelectorAll('[data-hxp]').forEach(x=>x.checked=x.dataset.hxp===H.p)}hxUpd()}
+const hxQuando=ds=>{const a=parse(ds[0]),b=parse(ds[ds.length-1]),aa=String(a.getFullYear()).slice(2);if(ds.length===1)return 'DIA '+brs(a)+'/'+aa;
+  return 'DE '+(a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear()?pad(a.getDate()):brs(a))+' A '+brs(b)};
+// Recibo no modelo do RH: uma linha por padrão (dia único ou período), total arredondado para real inteiro
+function reciboDe(fid,ini,fim){const xs=S.hx.filter(x=>x.funcId===fid&&x.data>=ini&&x.data<=fim).sort((a,b)=>a.data<b.data?-1:1);if(!xs.length)return null;
+  const f=S.func.find(x=>x.id===fid)||{nome:xs[0].nome,lojaId:xs[0].lojaId},em=empresaDe(f),g={};xs.forEach(x=>{(g[x.padrao]=g[x.padrao]||[]).push(x)});
+  const linhas=['P70','P100','N'].filter(p=>g[p]).map(p=>[HXP[p].rec+' '+hxQuando([...new Set(g[p].map(x=>x.data))].sort()),c2(g[p].reduce((s,x)=>s+x.valor,0))]);
+  const tot=rInt(linhas.reduce((s,l)=>s+l[1],0));
+  const html=`<div class="rec"><table class="rec-cab"><tr><th>EMPRESA:</th><td colspan="2">${esc(em.nome)||'&nbsp;'}</td></tr><tr><th>CNPJ:</th><td colspan="2">${esc(em.cnpj)||'&nbsp;'}</td></tr><tr><th>NOME DO FUNCIONÁRIO:</th><td class="mat">${esc(xs[0].mat||'')}</td><td>${esc(f.nome)}</td></tr></table>
+  <table class="rec-it"><colgroup><col><col style="width:120px"><col style="width:120px"></colgroup><thead><tr><th colspan="2">DESCRIÇÃO</th><th>VALOR</th></tr></thead><tbody>${linhas.map(([d,v])=>`<tr><td colspan="2">${esc(d)}</td><td class="v">${moeda(v)}</td></tr>`).join('')}</tbody><tfoot><tr><td class="nb"></td><td class="tl">TOTAL</td><td class="v"><b>${moedaI(tot)}</b></td></tr></tfoot></table>
+  <p class="rec-ass"><span>Recebi em: ___/____/_______</span><span>Assinatura do funcionário: ___________________________________</span></p></div>`;
+  return {html,xs,tot,f,em}}
+function dlgRecibo(fid,ini,fim){const r=reciboDe(fid,ini,fim);if(!r){toast('Sem horas lançadas no período.');return}
+  const emi=r.xs.filter(x=>x.rec).length;
+  open(`<h2>Recibo de horas</h2><p class="sub">${esc(r.f.nome)} · ${br(ini)} a ${br(fim)} · ${r.xs.length} ${r.xs.length>1?'lançamentos':'lançamento'}${emi?` · ${emi===r.xs.length?'já impresso':emi+' já impressos'} antes`:''}</p>${r.em.nome?'':'<p class="hxav">Falta a empresa e o CNPJ do recibo. Cadastre em Lojas (Editar) ou no cadastro do colaborador.</p>'}<div class="recwrap">${r.html}</div>
+  <div class="acts"><button class="btn ghost" data-act="close">Fechar</button><button class="btn" data-act="recprint" data-id="${fid}" data-ini="${ini}" data-fim="${fim}">Imprimir ou salvar em PDF</button></div>`)}
+const hxLojas=()=>visLojas().map(l=>l.id);
+V.horasextras=()=>{
+  const H=UI.hx=UI.hx||{mes:key(new Date(TODAY.getFullYear(),TODAY.getMonth(),1)),f:'',d:TK,i:'',e:'',obs:'',p:'',pMan:false};
+  const fs=S.func.filter(f=>f.lojaId===S.loja&&f.status==='ativo').sort((a,b)=>a.nome<b.nome?-1:1);if(H.f&&!fs.some(f=>f.id===H.f))H.f='';
+  const m0=parse(H.mes),k0=H.mes,k1=key(new Date(m0.getFullYear(),m0.getMonth()+1,0)),p=H.p||hxSug(H.d);
+  const xs=S.hx.filter(x=>x.lojaId===S.loja&&x.data>=k0&&x.data<=k1).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:a.nome<b.nome?-1:1);
+  const pf={};xs.forEach(x=>{(pf[x.funcId]=pf[x.funcId]||[]).push(x)});
+  const rs=Object.values(pf).map(L=>({id:L[0].funcId,nome:L[0].nome,setor:L[0].setor,n:L.length,min:L.reduce((s,x)=>s+x.min,0),v:c2(L.reduce((s,x)=>s+x.valor,0)),rec:L.every(x=>x.rec)})).sort((a,b)=>a.nome<b.nome?-1:1);
+  const semSal=fs.filter(f=>!f.salario).length,mt=MES[m0.getMonth()]+' de '+m0.getFullYear();
+  return `<div class="head"><div><h1>Horas extras</h1><p>Lance as horas pelo dia, hora inicial e hora final. O valor sai do salário base do cadastro do colaborador. Tudo fica guardado para o relatório de horas pagas e o recibo.</p></div><div class="ctl"><a class="btn ghost" href="#horaspagas" data-p="hx_rel">Relatório de horas pagas</a></div></div>
+  <section class="hxf noprint" data-edit="hx"><h2>Novo lançamento · ${esc(loja().nome)}</h2>${semSal?`<p class="mut" style="margin:-6px 0 12px;font-size:14px">${semSal} ${semSal>1?'colaboradores ainda estão':'colaborador ainda está'} sem salário base no cadastro.</p>`:''}<div class="fg">
+  <label class="full">Colaborador<select id="hxf"><option value="">Escolha o colaborador</option>${fs.map(f=>`<option value="${f.id}"${f.id===H.f?' selected':''}>${esc(f.nome)} · ${esc((setor(f.setorId)||{}).nome||'')}${f.salario?'':' (sem salário base)'}</option>`).join('')}</select></label>
+  <label class="full">Dia em que as horas foram feitas<input type="date" id="hxd" value="${H.d}"></label>
+  <label>Hora inicial<input type="time" id="hxi" value="${H.i}"></label><label>Hora final<input type="time" id="hxe" value="${H.e}"></label>
+  <fieldset><legend>Padrão de cálculo</legend><div class="hxp">${Object.entries(HXP).map(([k,v])=>`<label class="chk"><input type="checkbox" data-hxp="${k}"${k===p?' checked':''}><span>${v.nome}<small>Salário base ÷ 210${v.x}</small></span></label>`).join('')}</div><p class="mut" style="font-size:13px;margin:6px 0 0">Domingo e feriado já vêm marcados com 100%; os outros dias, com 70%. Pode trocar.</p></fieldset>
+  <label class="full">Observação (opcional)<input type="text" id="hxo" value="${esc(H.obs)}" placeholder="Ex.: cobertura do fechamento, inventário"></label></div>
+  <div id="hxprev">${hxPrev()}</div><div class="acts" style="justify-content:flex-start"><button class="btn" data-act="hxlancar">Lançar horas</button></div></section>
+  <section><div class="hxhead"><h2>Lançamentos de ${mt}</h2><div class="ctl"><button class="btn ghost sm" data-act="hxmes" data-v="-1" aria-label="Mês anterior">‹</button><button class="btn ghost sm" data-act="hxmes" data-v="1" aria-label="Próximo mês">›</button></div></div>
+  ${xs.length?`<div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Dia</th><th>Colaborador</th><th>Setor</th><th>Horário</th><th class="num">Horas</th><th>Padrão</th><th class="num">Valor da hora</th><th class="num">Valor</th><th>Recibo</th><th></th></tr></thead><tbody>
+  ${xs.map(x=>`<tr><td data-l="Dia">${br(x.data)} <span class="mut">${DOW[parse(x.data).getDay()]}</span></td><td data-l="Colaborador"><b>${esc(x.nome)}</b>${x.obs?`<br><small class="mut">${esc(x.obs)}</small>`:''}</td><td data-l="Setor">${esc(x.setor)}</td><td data-l="Horário">${x.ini} às ${x.fim}</td><td class="num" data-l="Horas">${hDur(x.min)}</td><td data-l="Padrão">${HXP[x.padrao].nome}</td><td class="num" data-l="Valor da hora">${moeda(x.vh)}</td><td class="num" data-l="Valor"><b>${moeda(x.valor)}</b></td><td data-l="Recibo">${x.rec?`<span class="tag t-ok">Impresso ${brs(parse(x.rec))}</span>`:'<span class="mut">—</span>'}</td><td><button class="link" data-act="hxdel" data-id="${x.id}" data-edit="hx">Excluir</button></td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">Nenhuma hora extra lançada em ${mt} nesta loja.</p>`}</section>
+  ${rs.length?`<section style="margin-top:28px"><h2>Recibos de ${mt}</h2><p class="mut" style="margin:4px 0 8px">Um recibo por colaborador com as horas do mês, no modelo do RH. O total é arredondado para real inteiro: até R$ 0,49 para baixo, de R$ 0,50 para cima.</p><div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Setor</th><th class="num">Lançamentos</th><th class="num">Horas</th><th class="num">Valor</th><th class="num">Total do recibo</th><th></th></tr></thead><tbody>
+  ${rs.map(r=>`<tr><td data-l="Colaborador"><b>${esc(r.nome)}</b></td><td data-l="Setor">${esc(r.setor)}</td><td class="num" data-l="Lançamentos">${r.n}</td><td class="num" data-l="Horas">${hDur(r.min)}</td><td class="num" data-l="Valor">${moeda(r.v)}</td><td class="num" data-l="Total do recibo"><b>${moedaI(rInt(r.v))}</b></td><td><button class="btn sm${r.rec?' ghost':''}" data-act="hxrec" data-id="${r.id}" data-ini="${k0}" data-fim="${k1}" data-edit="hx">${r.rec?'Ver recibo':'Recibo'}</button></td></tr>`).join('')}</tbody></table></div></section>`:''}`;
+};
+V.horaspagas=()=>{
+  const m0=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
+  const R=UI.hp=UI.hp||{ini:key(m0),fim:key(new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0)),loja:S.loja,setor:'',colab:''};
+  const vl=visLojas();if(R.loja!=='all'&&!vl.some(l=>l.id===R.loja))R.loja=S.loja;
+  const lids=R.loja==='all'?vl.map(l=>l.id):[R.loja],todas=lids.length>1,lnome=id=>(S.lojas.find(l=>l.id===id)||{nome:''}).nome;
+  const b0=S.hx.filter(x=>lids.includes(x.lojaId)&&x.data>=R.ini&&x.data<=R.fim);
+  const setN=[...new Set([...S.setores.filter(s=>lids.includes(s.lojaId)).map(s=>s.nome),...b0.map(x=>x.setor)])].filter(Boolean).sort();
+  if(R.setor&&!setN.includes(R.setor))R.setor='';
+  const b1=R.setor?b0.filter(x=>x.setor===R.setor):b0;
+  const cm=new Map();S.func.filter(f=>lids.includes(f.lojaId)&&(!R.setor||(setor(f.setorId)||{}).nome===R.setor)&&(f.status==='ativo'||b1.some(x=>x.funcId===f.id))).forEach(f=>cm.set(f.id,f.nome));b1.forEach(x=>{if(!cm.has(x.funcId))cm.set(x.funcId,x.nome)});
+  const cols=[...cm].sort((a,b)=>a[1]<b[1]?-1:1);if(R.colab&&!cm.has(R.colab))R.colab='';
+  const xs=(R.colab?b1.filter(x=>x.funcId===R.colab):b1).slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:a.nome<b.nome?-1:1);
+  const pf={};xs.forEach(x=>{(pf[x.funcId]=pf[x.funcId]||[]).push(x)});
+  const rs=Object.values(pf).map(L=>{const o={id:L[0].funcId,nome:L[0].nome,loja:L[0].lojaId,setor:L[0].setor,m:{N:0,P70:0,P100:0},min:0,v:0};L.forEach(x=>{o.m[x.padrao]+=x.min;o.min+=x.min;o.v+=x.valor});o.v=c2(o.v);o.t=rInt(o.v);return o}).sort((a,b)=>a.nome<b.nome?-1:1);
+  const tm=xs.reduce((s,x)=>s+x.min,0),tv=c2(xs.reduce((s,x)=>s+x.valor,0)),tp=rs.reduce((s,r)=>s+r.t,0);
+  const pm=k=>xs.filter(x=>x.padrao===k).reduce((s,x)=>s+x.min,0);
+  const atalho=[['mes','Este mês'],['ant','Mês anterior'],['tri','Últimos 3 meses'],['ano','Este ano'],['anoant','Ano passado']],podeRec=pode('hx');
+  const filtro=[R.setor&&'Setor '+R.setor,R.colab&&cm.get(R.colab)].filter(Boolean).join(' · ');
+  return `<div class="head"><div><h1>Relatório de horas pagas</h1><p>Horas extras lançadas e valores, guardados com o salário da época. Filtre por período, loja, setor e colaborador. Para apresentar: imprima ou salve em PDF.</p></div>
+  <div class="ctl"><button class="btn" data-act="print">Imprimir ou salvar em PDF</button></div></div>
+  <div class="pimp noprint"><b>Período</b>${atalho.map(([k,l])=>`<button class="btn ghost sm" data-act="hpper" data-v="${k}">${l}</button>`).join('')}<span class="pform"><label>De<input type="date" id="hpini" value="${R.ini}"></label><label>Até<input type="date" id="hpfim" value="${R.fim}"></label><button class="btn ghost sm" data-act="hpaplicar">Aplicar</button></span></div>
+  <div class="pimp noprint"><label>Loja<select id="hploja">${vl.length>1?`<option value="all"${R.loja==='all'?' selected':''}>Todas as lojas</option>`:''}${vl.map(l=>`<option value="${l.id}"${l.id===R.loja?' selected':''}>${esc(l.nome)}</option>`).join('')}</select></label>
+  <label>Setor<select id="hpsetor"><option value="">Todos os setores</option>${setN.map(s=>`<option${s===R.setor?' selected':''}>${esc(s)}</option>`).join('')}</select></label>
+  <label>Colaborador<select id="hpcolab"><option value="">Todos os colaboradores</option>${cols.map(([id,n])=>`<option value="${id}"${id===R.colab?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+  <p class="rxtit"><b>${todas?'Todas as lojas':esc(lnome(lids[0]))}</b>${filtro?' · '+esc(filtro):''} · ${br(R.ini)} a ${br(R.fim)} · emitido em ${br(TK)}</p>
+  <div class="kpis"><div class="kpi"><b>${hDur(tm)}</b><span>Horas pagas em ${xs.length} ${xs.length===1?'lançamento':'lançamentos'}</span></div><div class="kpi"><b>${moedaI(tp)}</b><span>Total pago (recibos arredondados)</span></div><div class="kpi"><b>${hDur(pm('P70'))}</b><span>Horas a 70%</span></div><div class="kpi"><b>${hDur(pm('P100'))}</b><span>Horas a 100%</span></div>${pm('N')?`<div class="kpi"><b>${hDur(pm('N'))}</b><span>Horas normais</span></div>`:''}<div class="kpi"><b>${rs.length}</b><span>${rs.length===1?'Colaborador':'Colaboradores'}</span></div></div>
+  ${xs.length?`<section><h2>Por colaborador</h2><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Colaborador</th>${todas?'<th>Loja</th>':''}<th>Setor</th><th class="num">Normais</th><th class="num">70%</th><th class="num">100%</th><th class="num">Total de horas</th><th class="num">Valor</th><th class="num">Pago</th>${podeRec?'<th class="noprint"></th>':''}</tr></thead><tbody>
+  ${rs.map(r=>`<tr><td data-l="Colaborador"><b>${esc(r.nome)}</b></td>${todas?`<td data-l="Loja">${esc(lnome(r.loja))}</td>`:''}<td data-l="Setor">${esc(r.setor)}</td><td class="num" data-l="Normais">${r.m.N?hDur(r.m.N):'—'}</td><td class="num" data-l="70%">${r.m.P70?hDur(r.m.P70):'—'}</td><td class="num" data-l="100%">${r.m.P100?hDur(r.m.P100):'—'}</td><td class="num" data-l="Total de horas">${hDur(r.min)}</td><td class="num" data-l="Valor">${moeda(r.v)}</td><td class="num" data-l="Pago"><b>${moedaI(r.t)}</b></td>${podeRec?`<td class="noprint"><button class="btn ghost sm" data-act="hxrec" data-id="${r.id}" data-ini="${R.ini}" data-fim="${R.fim}" data-edit="hx">Recibo</button></td>`:''}</tr>`).join('')}
+  <tr class="hxtot"><td data-l="Total"><b>Total</b></td>${todas?'<td></td>':''}<td></td><td class="num">${pm('N')?hDur(pm('N')):'—'}</td><td class="num">${pm('P70')?hDur(pm('P70')):'—'}</td><td class="num">${pm('P100')?hDur(pm('P100')):'—'}</td><td class="num"><b>${hDur(tm)}</b></td><td class="num">${moeda(tv)}</td><td class="num"><b>${moedaI(tp)}</b></td>${podeRec?'<td class="noprint"></td>':''}</tr></tbody></table></div></section>
+  <section style="margin-top:28px"><h2>Lançamentos</h2><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Dia</th><th>Colaborador</th>${todas?'<th>Loja</th>':''}<th>Setor</th><th>Horário</th><th class="num">Horas</th><th>Padrão</th><th class="num">Salário base</th><th class="num">Valor da hora</th><th class="num">Valor</th><th>Lançado por</th></tr></thead><tbody>
+  ${xs.map(x=>`<tr><td data-l="Dia">${br(x.data)} <span class="mut">${DOW[parse(x.data).getDay()]}</span></td><td data-l="Colaborador">${esc(x.nome)}</td>${todas?`<td data-l="Loja">${esc(lnome(x.lojaId))}</td>`:''}<td data-l="Setor">${esc(x.setor)}</td><td data-l="Horário">${x.ini} às ${x.fim}</td><td class="num" data-l="Horas">${hDur(x.min)}</td><td data-l="Padrão">${HXP[x.padrao].nome}</td><td class="num" data-l="Salário base">${moeda(x.salario)}</td><td class="num" data-l="Valor da hora">${moeda(x.vh)}</td><td class="num" data-l="Valor"><b>${moeda(x.valor)}</b></td><td data-l="Lançado por"><small>${esc(x.u)} · ${esc(x.t)}${x.rec?' · recibo '+brs(parse(x.rec)):''}</small></td></tr>`).join('')}</tbody></table></div></section>`:`<div class="vazio"><h2>Nenhuma hora paga no filtro</h2><p>Troque o período ou os filtros. As horas aparecem aqui assim que são lançadas em Horas extras.</p></div>`}`;
+};
+
 /* ---------- navegação e eventos ---------- */
 const ROUTES=Object.keys(V);
 function render(){
@@ -1068,7 +1175,7 @@ function render(){
   if(UI.setor&&!setor(UI.setor))UI.setor='';
   if(S.lojas.length&&!S.lojas.some(l=>l.id===S.loja))S.loja=S.lojas[0].id;
   document.querySelectorAll('#tabs a').forEach(a=>{const x=a.getAttribute('href').slice(1);if(x!=='entrega')a.hidden=!rOk(x)});document.querySelectorAll('#tabs .grp').forEach(g=>{g.hidden=![...g.querySelectorAll('.sub a')].some(a=>!a.hidden)});
-  if(!rOk(r)){const alt=S.lojas.length?['painel','escala','relatorio','experiencia','divergencias','candidatos','funcionarios','lojas','setores','horarios','organograma','feriados'].find(rOk):rOk('lojas')&&'lojas';
+  if(!rOk(r)){const alt=S.lojas.length?['painel','escala','relatorio','experiencia','divergencias','horasextras','horaspagas','candidatos','funcionarios','lojas','setores','horarios','organograma','feriados'].find(rOk):rOk('lojas')&&'lojas';
     if(alt){location.hash=alt;return}main.innerHTML='<div class="vazio"><h2>Sem telas liberadas</h2><p>O seu perfil ainda não tem nenhuma tela liberada. Fale com a Gerência de RH.</p></div>';return}
   if(!S.lojas.length&&!['lojas','perfis'].includes(r)){location.hash='lojas';return}
   const rr=r==='quarentena'?'funcionarios':r;document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+rr));
@@ -1102,11 +1209,15 @@ main.addEventListener('change',e=>{
   else if(t.id==='fcolab'){UI.colab=t.value;render()}
   else if(t.id==='ffs'){UI.fsetor=t.value;render()}
   else if(t.id==='rxloja'){UI.rx.loja=t.value;render()}
+  else if(t.dataset.hxp){const H=UI.hx;H.p=t.dataset.hxp;H.pMan=true;main.querySelectorAll('[data-hxp]').forEach(x=>x.checked=x.dataset.hxp===H.p);hxUpd()}
+  else if(['hxf','hxd','hxi','hxe','hxo'].includes(t.id))hxIn(t);
+  else if(['hploja','hpsetor','hpcolab'].includes(t.id)){const R=UI.hp;R[t.id.slice(2)]=t.value;if(t.id==='hploja'){R.setor='';R.colab=''}if(t.id==='hpsetor')R.colab='';render()}
   else if(t.id==='dia'&&t.value){UI.dia=t.value;render()}
 });
 document.addEventListener('change',e=>{if(!['impfile','impfile2'].includes(e.target.id)||!e.target.files[0])return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||!Array.isArray(x.lojas)||!Array.isArray(x.func))throw 0;S=x;norm();nvUsuarios();novoInicio();persist();VER++;close();location.hash=S.lojas.length?'painel':'lojas';render();toast('Cópia carregada.')}catch(err){const m='Arquivo inválido: use uma cópia baixada por este protótipo.';$('#err')?$('#err').textContent=m:toast(m)}};r.readAsText(e.target.files[0]);e.target.value=''});
 dlg.addEventListener('change',e=>{if(e.target.id==='ljall'&&!e.target.checked)dlg.querySelectorAll('[data-lj]').forEach(x=>x.checked=false);if(['nv','lj','ljall'].includes(e.target.id)&&dlg.querySelector('#wfu'))usrCampos();if(e.target.id==='set'&&dlg.querySelector('#hsem')){for(const [k,w] of [['hsem','sem'],['hdom','dom']]){const o=dlg.querySelector('#'+k);o.outerHTML=selHor(k,e.target.value,'',w)}}});
 dlg.addEventListener('input',e=>{if(e.target.id==='ztxt'){dlg.querySelectorAll('#zbtn').forEach(a=>{a.href=zapLink(e.target.value)});dlg.querySelectorAll('a[data-zap]').forEach(a=>{const u=new URL(a.href);a.href=zapLink(e.target.value,u.pathname.slice(1))})}if(e.target.id==='adm'&&dlg.querySelector('#expvenc')&&e.target.value)dlg.querySelector('#expvenc').textContent='Vencimentos pela admissão: '+EXP_P.map(p=>p+' dias em '+br(addD(parse(e.target.value),p-1))).join(', ')+'. O aviso aparece 5 dias antes de cada um.'});
+main.addEventListener('input',e=>{if(['hxi','hxe','hxo'].includes(e.target.id))hxIn(e.target)});
 main.addEventListener('input',e=>{if(e.target.id==='busca'){UI.busca=e.target.value;const p=e.target.selectionStart;render();const b=$('#busca');b.focus();b.setSelectionRange(p,p)}});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
@@ -1130,6 +1241,9 @@ document.addEventListener('click',e=>{
   else if(a==='rxper'){const v=b.dataset.v,y=TODAY.getFullYear(),m=TODAY.getMonth(),r={mes:[new Date(y,m,1),new Date(y,m+1,0)],ant:[new Date(y,m-1,1),new Date(y,m,0)],tri:[new Date(y,m-2,1),new Date(y,m+1,0)],ano:[new Date(y,0,1),new Date(y,11,31)],anoant:[new Date(y-1,0,1),new Date(y-1,11,31)]}[v];if(r){UI.rx.ini=key(r[0]);UI.rx.fim=key(r[1]);render()}}
   else if(a==='rxaplicar'){let i=$('#rxini').value,f=$('#rxfim').value;if(!i||!f){toast('Escolha as duas datas.');return}if(f<i)[i,f]=[f,i];UI.rx.ini=i;UI.rx.fim=f;render()}
   else if(a==='rxf'){UI.rx.f=b.dataset.v;render()}
+  else if(a==='hxmes'){const d=parse(UI.hx.mes);UI.hx.mes=key(new Date(d.getFullYear(),d.getMonth()+(+b.dataset.v),1));render()}
+  else if(a==='hpper'){const v=b.dataset.v,y=TODAY.getFullYear(),m=TODAY.getMonth(),r={mes:[new Date(y,m,1),new Date(y,m+1,0)],ant:[new Date(y,m-1,1),new Date(y,m,0)],tri:[new Date(y,m-2,1),new Date(y,m+1,0)],ano:[new Date(y,0,1),new Date(y,11,31)],anoant:[new Date(y-1,0,1),new Date(y-1,11,31)]}[v];if(r){UI.hp.ini=key(r[0]);UI.hp.fim=key(r[1]);render()}}
+  else if(a==='hpaplicar'){let i=$('#hpini').value,f=$('#hpfim').value;if(!i||!f){toast('Escolha as duas datas.');return}if(f<i)[i,f]=[f,i];UI.hp.ini=i;UI.hp.fim=f;render()}
   else if(a==='rxzap'){dlgZap('Relatório de experiência',rxResumo(),S.loja)}
   else if(a==='ori'){UI.ori=b.dataset.v;try{localStorage.setItem('kostta-rh-ori',UI.ori)}catch(e){}render()}
   else if(a==='verimp')location.hash='entrega';
@@ -1149,6 +1263,20 @@ document.addEventListener('click',e=>{
     log(`Experiência de ${f.nome} (${e.etapa} dias): ${nv==='efetivado'?'efetivado':nv==='renovado'?'renovada':nv==='nao'?'não será renovada':'voltou para pendente'}`);save();render();
     if(nv==='pendente'){close();toast('Decisão desfeita.')}else{dlgExp(f.id,{p:e.etapa,dec:nv});toast(nv==='nao'?'Registrado. A escala já conta com a saída depois do vencimento.':'Decisão registrada. Avise o RH e a Diretoria.')}}
   else if(a==='expdlg')dlgExp(id);
+  else if(a==='hxlancar'){const H=UI.hx,f=S.func.find(x=>x.id===H.f),p=H.p||hxSug(H.d),min=hxMin(H.i,H.e);
+    if(!f){toast('Escolha o colaborador.');return}if(!f.salario){toast('Cadastre o salário base do colaborador antes de lançar.');return}if(!H.d||!H.i||!H.e){toast('Informe o dia, a hora inicial e a hora final.');return}if(H.i===H.e){toast('A hora final precisa ser diferente da inicial.');return}
+    const av=hxAvisos(f,H.d,min),c=hxCalc(f.salario,p,min),s=setor(f.setorId);
+    S.hx.push({id:uid(),lojaId:f.lojaId,funcId:f.id,nome:f.nome,mat:f.mat||'',setorId:f.setorId,setor:s?s.nome:'',salario:f.salario,padrao:p,fator:HXP[p].f,data:H.d,ini:H.i,fim:H.e,min,vh:c.vh,valor:c.valor,obs:H.obs,t:stamp(),u:QUEM()});
+    log(`Lançou ${hDur(min)} (${HXP[p].nome.toLowerCase()}) para ${f.nome} em ${br(H.d)}: ${moeda(c.valor)}`);
+    const dm=H.d.slice(0,8)+'01';Object.assign(H,{i:'',e:'',obs:'',p:'',pMan:false,mes:dm});render();toast(av.length?'Lançado. Atenção: '+av[0]:'Horas lançadas: '+moeda(c.valor)+'.')}
+  else if(a==='hxdel'){const x=S.hx.find(v=>v.id===id);if(!x)return;
+    open(`<h2>Excluir lançamento</h2><p>${esc(x.nome)} · ${br(x.data)} · ${x.ini} às ${x.fim} · ${HXP[x.padrao].nome} · <b>${moeda(x.valor)}</b></p>${x.rec?`<p class="hxav">O recibo destas horas já foi impresso em ${br(x.rec)}.</p>`:''}<p class="mut">A exclusão fica registrada no histórico.</p>${acts('','Excluir')}`);
+    onOk=()=>{S.hx=S.hx.filter(v=>v.id!==id);log(`Excluiu o lançamento de horas de ${x.nome} em ${br(x.data)} (${x.ini} às ${x.fim}, ${moeda(x.valor)})`);return true}}
+  else if(a==='hxrec')dlgRecibo(id,b.dataset.ini,b.dataset.fim);
+  else if(a==='recprint'){const r=reciboDe(id,b.dataset.ini,b.dataset.fim);if(!r)return;const px=$('#prx');px.innerHTML=r.html;document.body.classList.add('prx');
+    const nv=r.xs.filter(x=>!x.rec);nv.forEach(x=>x.rec=TK);if(nv.length)log(`Imprimiu o recibo de horas de ${r.f.nome} (${br(b.dataset.ini)} a ${br(b.dataset.fim)}): ${moedaI(r.tot)}`);
+    const fim=()=>{document.body.classList.remove('prx');px.innerHTML='';removeEventListener('afterprint',fim)};addEventListener('afterprint',fim);
+    try{window.print()}catch(err){}setTimeout(()=>{if(!matchMedia('print').matches&&document.body.classList.contains('prx'))fim()},1500);close();render()}
   else if(a==='contdir')dlgContDir();
   else if(a==='contrh'&&!ro)dlgContRh();
   else if(a==='divres'&&!ro)dlgDivRes(id);
