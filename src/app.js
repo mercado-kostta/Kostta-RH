@@ -184,7 +184,13 @@ function expInfo(f){
   return null;
 }
 // Cópias antigas tinham só 30 e 90 dias: quem já tinha passado do de 30 fica com o de 60 renovado.
-function expMigrar(){for(const f of S.func){const e=f.exp;if(!e)continue;if(!('d60' in e))e.d60=e.d30==='renovado'&&(e.d90!=='pendente'||!f.adm||TODAY>addD(parse(f.adm),59))?'renovado':'pendente';if(e.d30==='nao')e.d60=e.d60==='renovado'?'pendente':e.d60;e.hist=e.hist||[]}}
+function expMigrar(){for(const f of S.func){if(!f.adm)continue;const vc=p=>addD(parse(f.adm),p-1);
+    // admitido há menos de 90 dias sem dados de experiência: entra em experiência
+    if(!f.exp){if(f.status==='ativo'&&TODAY<=vc(90))f.exp={d30:'pendente',d60:'pendente',d90:'pendente',hist:[]};continue}
+    const e=f.exp;if(!('d60' in e))e.d60=e.d30==='renovado'&&(e.d90!=='pendente'||TODAY>vc(59))?'renovado':'pendente';if(e.d30==='nao')e.d60=e.d60==='renovado'?'pendente':e.d60;e.hist=e.hist||[];
+    // Decisão que ninguém tomou (padrão do cadastro) em período que ainda está longe de vencer volta para pendente
+    let ab=false;for(const p of [30,60,90]){const k='d'+p;if(ab){if(e[k]!=='pendente')e[k]='pendente';continue}
+      if(e[k]!=='pendente'&&!e.hist.some(h=>h.p===p)&&vc(p)>addD(TODAY,15)){e[k]='pendente';ab=true}else if(e[k]==='pendente'||e[k]==='nao')ab=true}}}
 const expAcao=p=>p===90?'Efetivar':'Renovar';
 const expDecTxt=p=>p===30?'renovar até 60 dias ou encerrar':p===60?'renovar até 90 dias ou encerrar':'efetivar ou encerrar';
 // Saída da experiência: efetivado, não renovado ou desligado durante o período (para o relatório).
@@ -908,7 +914,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.39',data:'19/12/2026',base:'Protótipo v36',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.40',data:'19/12/2026',base:'Protótipo v37',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
@@ -943,7 +949,7 @@ const selHor=(idn,sid,v,w)=>{const st=setor(sid),ts=st?['A','I','F'].filter(t=>s
   return `<select id="${idn}">${hs.length?'':'<option value="">Nenhum horário no setor</option>'}${hs.map(h=>`<option value="${h.id}"${h.id===v?' selected':''}>${esc((h.nome.startsWith(turNome(h))?'':turNome(h)+' · ')+h.nome+' ('+((x=>ini(x)+' às '+x.split('-').pop())(w==='dom'&&h.dom?h.dom:h.sem))+')')}</option>`).join('')}</select>`};
 function dlgFunc(id,pre){
   const f=S.func.find(x=>x.id===id)||Object.assign({nome:'',mat:'',setorId:UI.fsetor||setoresL()[0]?.id,fs:1,fc:3,rod:'FA',tSem:'A',tDom:'A',pri:'',adm:TK,exp:{d30:'pendente',d60:'pendente',d90:'pendente'}},pre||{});
-  const cand=S.cand.find(c=>c.id===f.cand),ex=f.exp||{d30:'renovado',d60:'renovado',d90:'efetivado'},exi=id?expInfo(f):null;
+  const cand=S.cand.find(c=>c.id===f.cand),ex=f.exp||Object.fromEntries(EXP_P.map(p=>['d'+p,!f.adm||expVenc(f,p)<TODAY?(p===90?'efetivado':'renovado'):'pendente'])),exi=id?expInfo(f):null;
   open(`<h2>${id?'Editar colaborador':'Novo colaborador'}</h2><p class="sub">${esc(loja().nome)}</p><div class="fg">
   <label class="full">Nome<input type="text" id="nome" value="${esc(f.nome)}"></label>
   <label>Matrícula<input type="text" id="mat" value="${esc(f.mat)}"></label><label>Admissão<input type="date" id="adm" value="${f.adm}"></label>
@@ -959,6 +965,7 @@ function dlgFunc(id,pre){
     if(!o.nome)return 'Informe o nome.';if(o.fs===o.fc)return 'Escolha dois dias de folga diferentes.';if(!o.setorId)return 'Cadastre um setor antes.';if(!o.hSem||!o.hDom)return 'Escolha os horários. Se a lista estiver vazia, cadastre o horário no quadro de horários e ligue o turno ao setor.';
     if(o.exp.d90!=='pendente'&&o.exp.d60==='pendente')o.exp.d60='renovado';if(o.exp.d60!=='pendente'&&o.exp.d30==='pendente')o.exp.d30='renovado';
     if(o.exp.d30==='nao'&&o.exp.d60!=='pendente')return 'Com o período de 30 dias como Não renovar, deixe os de 60 e 90 dias como Pendente.';if(o.exp.d60==='nao'&&o.exp.d90!=='pendente')return 'Com o período de 60 dias como Não renovar, deixe o de 90 dias como Pendente.';
+    for(const p of EXP_P){const v=o.exp['d'+p],V=addD(parse(o.adm),p-1);if((v==='renovado'||v==='efetivado')&&V>addD(TODAY,30)&&!(f.exp&&f.exp['d'+p]===v))return `O período de ${p} dias só vence em ${br(V)}. Deixe como Pendente: o aviso para renovar aparece 5 dias antes.`}
     const ex0=f.exp||{};EXP_P.forEach(p=>{const v=o.exp['d'+p];if(id&&v!==ex0['d'+p]&&v!=='pendente')o.exp.hist.push({p,dec:v,t:TK,u:QUEM()})});
     if(id)Object.assign(f,o);else{const nid=uid();S.func.push({id:nid,lojaId:S.loja,status:'ativo',cand:f.cand,...o});const c=S.cand.find(x=>x.id===f.cand);if(c){c.etapa='Admitido';c.funcId=nid}}
     log(`${id?'Editou':'Cadastrou'} o funcionário ${o.nome}`);return true};
