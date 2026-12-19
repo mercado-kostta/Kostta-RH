@@ -920,7 +920,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.44',data:'19/12/2026',base:'Protótipo v41',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.45',data:'19/12/2026',base:'Protótipo v42',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
@@ -1079,7 +1079,7 @@ const hDur=m=>Math.floor(m/60)+'h'+(m%60?pad(m%60):'');
 const hDec=m=>(m/60).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 // valor da hora em centavos; valor a pagar = valor da hora × horas, em centavos
 const hxCalc=(sal,p,min)=>{const vh=c2(sal/210*HXP[p].f);return {vh,valor:c2(vh*min/60)}};
-const hxSug=k=>{if(!k)return 'P70';return parse(k).getDay()===0||ferOf(k)?'P100':'P70'};
+const hxSug=k=>{if(!k)return 'N';return parse(k).getDay()===0||ferOf(k)?'P100':'N'};
 const empresaDe=f=>{const l=S.lojas.find(x=>x.id===f.lojaId)||{};return {nome:f.empresa||l.empresa||'',cnpj:f.cnpj||l.cnpj||''}};
 // Avisos (só sinaliza, nunca trava): limite de 1h30 por dia e trabalho na folga
 function hxAvisos(f,k,min){const a=[];if(!f||!k||!min)return a;const d=parse(k);
@@ -1096,7 +1096,7 @@ function hxPrev(){const H=UI.hx,f=S.func.find(x=>x.id===H.f),p=H.p||hxSug(H.d),m
   return `<div class="hxres"><div><span>Salário base</span><b>${moeda(f.salario)}</b></div><div><span>Valor da hora · ${HXP[p].nome.toLowerCase()}</span><b>${moeda(c.vh)}</b></div><div><span>Total de horas</span><b>${min?hDur(min)+' <small>('+hDec(min)+' h)</small>':'—'}</b></div><div class="tot"><span>Valor a pagar</span><b>${min?moeda(c.valor):'—'}</b></div></div>${av.map(t=>`<p class="hxav">${esc(t)}</p>`).join('')}`}
 const hxUpd=()=>{const b=$('#hxprev');if(b){b.innerHTML=hxPrev();permUI(b)}};
 function hxIn(t){const H=UI.hx,k={hxf:'f',hxd:'d',hxi:'i',hxe:'e',hxo:'obs'}[t.id];H[k]=t.value;
-  if(t.id==='hxd'&&!H.pMan){H.p=hxSug(H.d);main.querySelectorAll('[data-hxp]').forEach(x=>x.checked=x.dataset.hxp===H.p)}hxUpd()}
+  if(t.id==='hxd'){H.p=hxSug(H.d);H.pMan=false;main.querySelectorAll('[data-hxp]').forEach(x=>x.checked=x.dataset.hxp===H.p)}hxUpd()}
 const hxQuando=ds=>{const a=parse(ds[0]),b=parse(ds[ds.length-1]),aa=String(a.getFullYear()).slice(2);if(ds.length===1)return 'DIA '+brs(a)+'/'+aa;
   return 'DE '+(a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear()?pad(a.getDate()):brs(a))+' A '+brs(b)};
 // Recibo no modelo do RH: uma linha por padrão (dia único ou período), total arredondado para real inteiro
@@ -1126,7 +1126,7 @@ V.horasextras=()=>{
   <label class="full">Colaborador<select id="hxf"><option value="">Escolha o colaborador</option>${fs.map(f=>`<option value="${f.id}"${f.id===H.f?' selected':''}>${esc(f.nome)} · ${esc((setor(f.setorId)||{}).nome||'')}${f.salario?'':' (sem salário base)'}</option>`).join('')}</select></label>
   <label class="full">Dia em que as horas foram feitas<input type="date" id="hxd" value="${H.d}"></label>
   <label>Hora inicial<input type="time" id="hxi" value="${H.i}"></label><label>Hora final<input type="time" id="hxe" value="${H.e}"></label>
-  <fieldset><legend>Padrão de cálculo</legend><div class="hxp">${Object.entries(HXP).map(([k,v])=>`<label class="chk"><input type="checkbox" data-hxp="${k}"${k===p?' checked':''}><span>${v.nome}<small>Salário base ÷ 210${v.x}</small></span></label>`).join('')}</div><p class="mut" style="font-size:13px;margin:6px 0 0">Domingo e feriado já vêm marcados com 100%; os outros dias, com 70%. Pode trocar.</p></fieldset>
+  <fieldset><legend>Padrão de cálculo</legend><div class="hxp">${Object.entries(HXP).map(([k,v])=>`<label class="chk"><input type="checkbox" data-hxp="${k}"${k===p?' checked':''}><span>${v.nome}<small>Salário base ÷ 210${v.x}</small></span></label>`).join('')}</div><p class="mut" style="font-size:13px;margin:6px 0 0">O padrão é Horas normais. Ao escolher um domingo ou feriado, muda sozinho para 100%. Pode trocar.</p></fieldset>
   <label class="full">Observação (opcional)<input type="text" id="hxo" value="${esc(H.obs)}" placeholder="Ex.: cobertura do fechamento, inventário"></label></div>
   <div id="hxprev">${hxPrev()}</div><div class="acts" style="justify-content:flex-start"><button class="btn" data-act="hxlancar">Lançar horas</button></div></section>
   <section><div class="hxhead"><h2>Lançamentos de ${mt}</h2><div class="ctl"><button class="btn ghost sm" data-act="hxmes" data-v="-1" aria-label="Mês anterior">‹</button><button class="btn ghost sm" data-act="hxmes" data-v="1" aria-label="Próximo mês">›</button></div></div>
