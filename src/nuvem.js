@@ -78,8 +78,12 @@ export async function novaDivergencia(d) {
   await lerDiv(); return true;
 }
 export async function resolverDivergencia(id, resposta) {
-  const { error } = await sb.from('divergencias').update({ status: 'resolvida', resposta, resolvido_em: new Date().toISOString(), resolvido_por: acesso.email }).eq('id', id);
-  if (error) return false;
+  const { data, error } = await sb.from('divergencias').update({ status: 'resolvida', resposta, resolvido_em: new Date().toISOString(), resolvido_por: acesso.email }).eq('id', id).select('id');
+  // O banco pode recusar sem dar erro (nenhuma linha alterada): avisa em vez de fingir que resolveu.
+  if (error || !(data && data.length)) {
+    status(error ? 'A resposta não foi gravada: ' + error.message : 'A resposta não foi gravada: o banco não liberou este acesso para resolver divergências.', 'erro');
+    await lerDiv(); return false;
+  }
   await lerDiv(); return true;
 }
 // Ao finalizar: grava a escala de cada colaborador da loja no mês e tira quem saiu
