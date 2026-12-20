@@ -545,7 +545,7 @@ V.entrega=()=>{
 };
 function dlgGap(sid,k,t){
   const s=setor(sid),d=parse(k),r=day(s,d),[n,m]=r.cov[t];
-  const G={s,d,t,n,m,k};SUGS=sugestoes(G);const ULT=SUGS.length?[]:ultimas(G);const base0=SUGS.length;SUGS=SUGS.concat(ULT);
+  GAPARG=[sid,k,t];const G={s,d,t,n,m,k};SUGS=sugestoes(G);const ULT=SUGS.length?[]:ultimas(G);const base0=SUGS.length;SUGS=SUGS.concat(ULT);
   const fora=ativos(s.id).filter(f=>(d.getDay()===0?f.tDom:f.tSem)===t&&!WORK.has(r.cells[f.id].code)).map(f=>`${f.nome} (${LBL[r.cells[f.id].code].toLowerCase()})`);
   open(`<h2>${esc(s.nome)}: ${TURNO[t].toLowerCase()} com ${n} de ${m}</h2><p class="sub">${DOWL[d.getDay()]}, ${br(d)}.${fora.length?' Fora do turno: '+esc(fora.join(', '))+'.':''}</p>
   ${d<TODAY?`<div class="alert">Dia já passou: lance na célula da pessoa.</div>`:''}
@@ -571,7 +571,11 @@ function dlgFinal(){
   <p>A versão vai para a impressão e para o celular dos colaboradores.</p>${acts('','Finalizar')}`);
   onOk=()=>{S.versoes.push({id:uid(),lojaId:S.loja,mes:mkey(UI.mes),n:v.n,t:stamp(),sig:sig(),gaps:gaps.length});publicar(v.n,true);log(`Finalizou a escala de ${MES[UI.mes.getMonth()]} de ${loja().nome} (versão ${v.n})`);setTimeout(()=>{location.hash='entrega'},0);return true};
 }
-let SUGS=[],FIX=[];
+let SUGS=[],FIX=[],GAPARG=null,APL=null;
+// Depois de aplicar uma sugestão: barra com Desfazer e Desfazer e ver outras opções, para comparar
+function aplBar(){let b=document.getElementById('aplbar');if(!APL){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='aplbar';b.className='aplbar noprint';document.body.appendChild(b)}
+  b.innerHTML=`<span><b>Aplicado:</b> ${esc(APL.txt)}</span><button class="btn sm ghost" data-act="apldesf">Desfazer</button><button class="btn sm" data-act="aplout">Desfazer e ver outras opções</button>`}
 const NUV=NV?{pub:nuvem.publicar,divs:nuvem.divergencias,divNova:nuvem.novaDivergencia,divResolver:nuvem.resolverDivergencia}:{pub:(lid,mes,rows)=>Promise.resolve(rows.length),divs:()=>S.div,
   divNova:d=>{S.div.unshift({...d,id:uid(),status:'aberta',criado_em:new Date().toISOString()});save();return Promise.resolve(true)},
   divResolver:(id,resp)=>{const x=S.div.find(v=>v.id===id);if(x){x.status='resolvida';x.resposta=resp;x.resolvido_em=new Date().toISOString();save()}return Promise.resolve(true)}};
@@ -921,7 +925,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.54',data:'20/12/2026',base:'Protótipo v48',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.55',data:'20/12/2026',base:'Protótipo v49',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
@@ -1206,7 +1210,7 @@ $('#menuBtn').addEventListener('click',()=>{const o=document.body.classList.togg
 document.querySelectorAll('#tabs .gbtn').forEach(b=>b.addEventListener('click',e=>{if(MQ.matches)return;const g=b.closest('.grp'),o=!g.classList.contains('open');document.querySelectorAll('#tabs .grp').forEach(x=>x.classList.remove('open'));g.classList.toggle('open',o);e.stopPropagation()}));
 document.addEventListener('click',e=>{if(!e.target.closest('#tabs .grp'))document.querySelectorAll('#tabs .grp.open').forEach(x=>x.classList.remove('open'))});
 MQ.addEventListener('change',()=>render());
-window.addEventListener('hashchange',()=>{if(location.hash!=='#escala')UI.voltaDiv=null;render();window.scrollTo(0,0);if(DIRTY&&location.hash!=='#escala')toast('Há alterações não salvas na escala. Volte à Escala 5×2 para salvar.')});
+window.addEventListener('hashchange',()=>{if(APL){APL=null;aplBar()}if(location.hash!=='#escala')UI.voltaDiv=null;render();window.scrollTo(0,0);if(DIRTY&&location.hash!=='#escala')toast('Há alterações não salvas na escala. Volte à Escala 5×2 para salvar.')});
 $('#selLoja').addEventListener('change',e=>{S.loja=e.target.value;UI.setor='';UI.fsetor='';save();render()});
 $('#selPerfil').addEventListener('change',e=>{UI.perfil=e.target.value;render();toast(PERF[UI.perfil].msg)});
 if(NV){const lb=$('#selPerfil').closest('label');lb.outerHTML=`<span class="nv-user">${esc(NV.acesso.nome||NV.acesso.email)} · ${(NIV.find(n=>n[0]===NV.acesso.nivel)||[0,PERF[UI.perfil].nome])[1]}${NV.acesso.nivel!=='rh'&&NV.acesso.loja_id?' ('+esc(loja().nome)+')':''} <button class="link" id="nvSair">Sair</button></span>`;$('#nvSair').addEventListener('click',()=>nuvem.sair())}
@@ -1242,6 +1246,7 @@ main.addEventListener('input',e=>{if(e.target.id==='busca'){UI.busca=e.target.va
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,id=b.dataset.id;
+  if(APL&&['cell','todas','desfazer','desfazertudo','voltar','salvar','descartar','apfix','mes','finalizar'].includes(a)){APL=null;aplBar()}
   const ro=MQ.matches||!pode(a==='ok'?DP:ACT_P[a]||'tudo');
   if(ACT_P[a]&&!a.startsWith('del'))DP=ACT_P[a];else if(['contdir','contrh','usr','loja','fer','tur','dados','divnova'].includes(a))DP='tudo';
   if(a==='mes'){const v=+b.dataset.v;if(UI.per&&b.closest('.pnav')){const n=Math.round((UI.per.fim-UI.per.ini)/864e5)+1;UI.per={ini:addD(UI.per.ini,v*n),fim:addD(UI.per.fim,v*n)};UI.mes=new Date(UI.per.ini.getFullYear(),UI.per.ini.getMonth(),1)}else{UI.per=null;UI.mes=new Date(UI.mes.getFullYear(),UI.mes.getMonth()+v,1)}render()}
@@ -1308,7 +1313,8 @@ document.addEventListener('click',e=>{
   else if(a==='divvolta'){const vid=UI.voltaDiv;UI.voltaDiv=null;location.hash='divergencias';render();if(vid&&divsLoja().some(v=>v.id===vid&&v.status==='aberta'))dlgDivRes(vid)}
   else if(a==='addent'){const c=S.cand.find(x=>x.id===id);c.ent.push({data:val('ed'),tipo:val('et'),quem:val('eq'),nota:+val('en'),res:val('er'),parecer:val('ep')});if(val('er')==='Aprovado')c.etapa='Aprovado';else if(val('er')==='Reprovado')c.etapa='Reprovado';else if(val('et')==='Entrevista gestor'||val('er')==='Segue para o gestor')c.etapa=c.etapa==='Triagem'||c.etapa==='Entrevista RH'?'Entrevista gestor':c.etapa;log(`Registrou ${val('et').toLowerCase()} de ${c.nome}`);save();dlgCand(id);render();toast('Entrevista registrada.')}
   else if(a==='admitir'){const c=S.cand.find(x=>x.id===id);close();dlgFunc(null,{nome:c.nome,setorId:c.setorId,tSem:c.turno,tDom:c.turno,cand:c.id,adm:TK,exp:{d30:'pendente',d60:'pendente',d90:'pendente',hist:[]}})}
-  else if(a==='apsug'){const sg=SUGS[+b.dataset.i];if(sg){antes();aplicar(sg);save();close();render();toast('Ajuste aplicado. Dá para desfazer na lista de ajustes.')}}
+  else if(a==='apsug'){const sg=SUGS[+b.dataset.i];if(sg){antes();aplicar(sg);save();close();APL={txt:sg.txt,arg:GAPARG,n:UNDO.length};render();aplBar()}}
+  else if(a==='apldesf'||a==='aplout'){const x=APL;APL=null;aplBar();if(x&&UNDO.length===x.n){restaurar(UNDO.pop());DIRTY--;if(!DIRTY)SNAP=null;save();render();if(a==='aplout'&&x.arg)dlgGap(...x.arg);else toast('Ajuste desfeito.')}}
   else if(a==='todas'){const ss=UI.setor?[setor(UI.setor)]:setoresL();antes();const n=aplicarTodas(ss);if(!n){UNDO.pop();DIRTY--;if(!DIRTY)SNAP=null}save();render();toast(n?`${n} ajustes aplicados. Confira os tracejados na escala.`:'Nenhuma sugestão aplicável.')}
   else if(a==='desfazer'){const x=S.ajustes.find(y=>y.id===id);if(x){antes();desfazer(x);save();render();toast('Ajuste desfeito.')}}
   else if(a==='desfazertudo'){antes();S.ajustes.filter(x=>x.lojaId===S.loja&&perMeses().includes(x.mes)).forEach(desfazer);save();render();toast('Ajustes do mês desfeitos.')}

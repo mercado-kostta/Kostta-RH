@@ -438,3 +438,8 @@ main input[type=checkbox],.dlg input[type=checkbox],main input[type=radio],.dlg 
 
 /* v48: títulos sem descrição, com respiro em cima */
 @media screen{.head{padding-top:16px}.cta+.head{padding-top:4px}}
+
+/* v49: barra depois de aplicar uma sugestão */
+.aplbar{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:60;background:#0b0b0b;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;max-width:min(92vw,900px);box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:15px}
+.aplbar span{flex:1}.aplbar .btn.ghost{background:transparent;color:#fff;border-color:#666}
+@media print{.aplbar{display:none}}
