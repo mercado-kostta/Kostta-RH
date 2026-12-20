@@ -435,3 +435,6 @@ main input[type=checkbox],.dlg input[type=checkbox],main input[type=radio],.dlg 
 @media(max-width:760px){.scroll:has(>table.stack),.scroll:has(>table.perm){padding:0 14px}}
 .list{border-top:2px solid var(--brand)}
 }
+
+/* v48: títulos sem descrição, com respiro em cima */
+@media screen{.head{padding-top:16px}.cta+.head{padding-top:4px}}
