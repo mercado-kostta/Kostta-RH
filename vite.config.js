@@ -1,11 +1,19 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
+
+// Versão do app (package.json): vai para o código e para versao.json, que o app consulta para se atualizar.
+const VERSAO = JSON.parse(readFileSync(new URL('./package.json', import.meta.url))).version;
+const versaoJson = { name: 'versao-json', generateBundle() { this.emitFile({ type: 'asset', fileName: 'versao.json', source: JSON.stringify({ versao: VERSAO }) }) } };
 
 export default defineConfig({
   base: './',
+  define: { __VERSAO__: JSON.stringify(VERSAO) },
   plugins: [
+    versaoJson,
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // registro e atualização em src/atualizar.js
       includeAssets: ['icons/apple-touch-icon.png'],
       manifest: {
         name: 'Kostta RH',
