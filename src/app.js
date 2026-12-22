@@ -141,7 +141,7 @@ const isRO=()=>MQ.matches||!pode('escala_aj');
 const ACT_P={cell:'escala_aj',gap:'escala_aj',apsug:'escala_aj',todas:'escala_aj',desfazer:'escala_aj',desfazertudo:'escala_aj',voltar:'escala_aj',descartar:'escala_aj',salvar:'escala_aj',quadro:'escala_aj',apfix:'escala_aj',
   finalizar:'finalizar',publicar:'finalizar',verimp:'imprimir',zaprel:'rel',expdec:'exp',zapexp:'exp',expdlg:'exp',divres:'div_res',hxlancar:'hx',hxdel:'hx',hxrec:'hx',recprint:'hx',
   cand:'cand_ed',addent:'cand_ed',admitir:'cad_ed',func:'cad_ed',desl:'cad_ed',reat:'cad_ed',setor:'cad_ed',org:'cad_ed',delorg:'cad_ed',orgpadrao:'cad_ed'};
-const ROUTE_P={painel:'painel',escala:'painel',entrega:'imprimir',relatorio:'rel',divergencias:'div_ver',experiencia:'exp_rel',horasextras:'hx',horaspagas:'hx_rel',candidatos:'cand_ver',funcionarios:'cad_ver',quarentena:'cad_ver',lojas:'cad_ver',setores:'cad_ver',horarios:'cad_ver',organograma:'cad_ver',feriados:'cad_ver',perfis:'tudo'};
+const ROUTE_P={painel:'painel',escala:'painel',entrega:'imprimir',relatorio:'rel',divergencias:'div_ver',experiencia:'exp_rel',horasextras:'hx',horaspagas:'hx_rel',candidatos:'cand_ver',funcionarios:'cad_ver',quarentena:'cad_ver',lojas:'cad_ver',setores:'cad_ver',horarios:'cad_ver',organograma:'cad_ver',feriados:'cad_ver',perfis:'tudo',backup:'tudo'};
 const rOk=r=>pode(ROUTE_P[r]||'tudo');
 let DP='tudo'; // permissão do diálogo aberto (vale para o botão Salvar dele)
 const permDe=el=>el.dataset.edit||el.dataset.p||ACT_P[el.dataset.act]||'tudo';
@@ -576,7 +576,17 @@ let SUGS=[],FIX=[],GAPARG=null,APL=null;
 function aplBar(){let b=document.getElementById('aplbar');if(!APL){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='aplbar';b.className='aplbar noprint';document.body.appendChild(b)}
   b.innerHTML=`<span><b>Aplicado:</b> ${esc(APL.txt)}</span><button class="btn sm ghost" data-act="apldesf">Desfazer</button><button class="btn sm" data-act="aplout">Desfazer e ver outras opções</button>`}
-const NUV=NV?{pub:nuvem.publicar,divs:nuvem.divergencias,divNova:nuvem.novaDivergencia,divResolver:nuvem.resolverDivergencia}:{pub:(lid,mes,rows)=>Promise.resolve(rows.length),divs:()=>S.div,
+/* ---------- backup: no protótipo fica no navegador (últimos 6); no app, na nuvem ---------- */
+const BKL=(()=>{const K='kostta-rh-backups',ler=()=>{try{return JSON.parse(localStorage.getItem(K))||[]}catch(e){return []}};
+  const vista=()=>JSON.parse(JSON.stringify({S,acessos:S.usuarios,divergencias:S.div,publicadas:[]}));
+  const por=x=>{const l=[x,...ler()].slice(0,6);for(;;){try{localStorage.setItem(K,JSON.stringify(l));return}catch(e){if(l.length<2)throw new Error('sem espaço neste navegador');l.pop()}}};
+  const criar=(tipo,nome)=>{const d=vista(),m=new Date().toISOString();por({id:uid(),momento:m,tipo,nome:nome||'',por:QUEM(),tamanho:JSON.stringify(d).length,resumo:{lojas:S.lojas.length,colaboradores:S.func.filter(f=>f.status==='ativo').length,acessos:S.usuarios.length,divergencias:S.div.length},dados:d})};
+  return {listar:async()=>({rows:ler().map(({dados,...r})=>r),agendado:false}),criar:async(t,n)=>criar(t,n),agora:async()=>vista(),
+    ler:async id=>ler().find(x=>x.id===id).dados,
+    arquivo:async id=>{const x=ler().find(y=>y.id===id);return {formato:'kostta-rh-backup',versao:1,momento:x.momento,nome:x.nome,dados:x.dados}},
+    importar:async f=>{if(!f.dados||!f.dados.S)throw new Error('Este arquivo não é um backup do Kostta RH.');const v=f.dados;por({id:uid(),momento:f.momento,tipo:'arquivo',nome:f.nome||'',por:QUEM(),tamanho:JSON.stringify(v).length,resumo:{lojas:v.S.lojas.length,colaboradores:v.S.func.filter(x=>x.status==='ativo').length,acessos:v.acessos.length,divergencias:v.divergencias.length},dados:v})},
+    restaurar:async(id,ac)=>{const x=ler().find(y=>y.id===id);criar('antes','Antes de restaurar '+momF(x.momento));const us=S.usuarios,cp=S.copia;S=JSON.parse(JSON.stringify(x.dados.S));S.copia=cp;if(!ac)S.usuarios=us;S.hist.unshift(hE('Restaurou o backup de '+momF(x.momento)));persist()}}})();
+const NUV=NV?{bk:nuvem.backup,pub:nuvem.publicar,divs:nuvem.divergencias,divNova:nuvem.novaDivergencia,divResolver:nuvem.resolverDivergencia}:{bk:BKL,pub:(lid,mes,rows)=>Promise.resolve(rows.length),divs:()=>S.div,
   divNova:d=>{S.div.unshift({...d,id:uid(),status:'aberta',criado_em:new Date().toISOString()});save();return Promise.resolve(true)},
   divResolver:(id,resp)=>{const x=S.div.find(v=>v.id===id);if(x){x.status='resolvida';x.resposta=resp;x.resolvido_em=new Date().toISOString();save()}return Promise.resolve(true)}};
 function publicacao(n){
@@ -689,7 +699,8 @@ function limparLoja(lid,tudo){
   if(tudo){S.org=S.org.filter(x=>x.lojaId!==lid);S.setores=S.setores.filter(x=>x.lojaId!==lid);S.lojas=S.lojas.filter(x=>x.id!==lid);S.fer=S.fer.filter(f=>f.lojas!==lid)}
 }
 let DL=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{DL=d},()=>{})}catch(e){}
-function baixar(nome,txt){const u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=nome;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Cópia baixada. Use "Carregar cópia" para voltar a ela.')}
+function baixar(nome,txt){const u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=nome;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+const salvarArq=(nome,txt)=>DL?DL.save({filename:nome,data:txt}).then(()=>true,()=>{toast('Download cancelado.');return false}):Promise.resolve(baixar(nome,txt)).then(()=>true);
 function novoInicio(){UNDO=[];SNAP=null;DIRTY=0;UI.setor='';UI.fsetor='';UI.colab='';UI.busca=''}
 function dlgDados(){
   const ls=S.lojas,nf=S.func.length;
@@ -925,8 +936,12 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.55',data:'20/12/2026',base:'Protótipo v49',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
-function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div><div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
+const SOBRE={nome:'App',ver:'0.57',data:'22/12/2026',base:'Protótipo v51',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+// Datas do último arquivo .json baixado e do último carregado
+const dhF=t=>{const d=new Date(t);return br(d)+' às '+pad(d.getHours())+':'+pad(d.getMinutes())};
+function copiaInfo(){const c=S.copia||{},l=(n,x,ex)=>`<div><dt>${n}</dt><dd>${x?`<b>${dhF(x.t)}</b>${x.u?`<small>${esc(x.u)}</small>`:''}${ex||''}`:'<span class="mut">Sem registro</span>'}</dd></div>`;
+  return `<dl class="cpi"><dt class="cpt">Arquivo de dados (.json)</dt>${l('Último gerado',c.ger)}${l('Último carregado',c.car,c.car&&c.car.de?`<small>Arquivo gerado em ${dhF(c.car.de)}</small>`:'')}</dl>`}
+function dlgSobre(){open(`<div class="sobre"><img src="${$('.brand img').src}" alt=""><h2>Kostta RH</h2><p>Mercado Kostta</p><p class="ver">${SOBRE.nome==='App'?'Versão':'Protótipo'} ${SOBRE.ver} · ${SOBRE.data}</p></div>${pode('tudo')?copiaInfo():''}<div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
 const acts=(extra='',lab='Salvar')=>`<p class="err" id="err"></p><div class="acts">${extra}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ok">${lab}</button></div>`;
 let onOk=null;
 
@@ -1166,6 +1181,13 @@ V.horaspagas=()=>{
   const mediaHtml=`<section><h2>Média por colaborador</h2><p class="mut" style="margin:4px 0 8px">${br(R.ini)} a ${br(R.fim)} · ${nMes} ${nMes===1?'mês':'meses'}</p><div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th>${todas?'<th>Loja</th>':''}<th>Setor</th><th class="num">Meses com horas</th><th class="num">Total de horas</th><th class="num">Total pago</th><th class="num">Média de horas por mês</th><th class="num">Média paga por mês</th></tr></thead><tbody>
   ${rs.map(r=>`<tr><td data-l="Colaborador"><b>${esc(r.nome)}</b></td>${todas?`<td data-l="Loja">${esc(lnome(r.loja))}</td>`:''}<td data-l="Setor">${esc(r.setor)}</td><td class="num" data-l="Meses com horas">${nMc(r)} de ${nMes}</td><td class="num" data-l="Total de horas">${hDur(r.min)}</td><td class="num" data-l="Total pago">${moedaI(r.t)}</td><td class="num" data-l="Média de horas por mês">${hDur(Math.round(r.min/nMes))}</td><td class="num" data-l="Média paga por mês"><b>${moeda(med(r.t))}</b></td></tr>`).join('')}
   <tr class="hxtot"><td data-l="Média geral"><b>Média por colaborador</b></td>${todas?'<td></td>':''}<td></td><td></td><td class="num">${hDur(Math.round(tm/rs.length))}</td><td class="num">${moeda(c2(tp/rs.length))}</td><td class="num">${hDur(Math.round(tm/rs.length/nMes))}</td><td class="num"><b>${moeda(c2(tp/rs.length/nMes))}</b></td></tr></tbody></table></div></section>`;
+  // Resumo para a Diretoria: um bloco por loja, colaborador e valor pago (como no recibo), total por loja e total geral
+  const mesUnico=R.ini.slice(8)==='01'&&R.fim===key(new Date(pI.getFullYear(),pI.getMonth()+1,0));
+  const titDir='Horas extras · '+(mesUnico?R.ini.slice(5,7)+'/'+R.ini.slice(0,4):br(R.ini)+' a '+br(R.fim));
+  const porLoja=lids.map(id=>({id,rs:rs.filter(x=>x.loja===id)})).filter(g=>g.rs.length);
+  const dirHtml=`<section class="hxdir"><h2 class="hxdir-t">${esc(titDir)}</h2>${filtro?`<p class="mut hxdir-f">${esc(filtro)}</p>`:''}
+  ${porLoja.map(g=>{const t=g.rs.reduce((a,x)=>a+x.t,0);return `<div class="hxdir-l"><h3>${esc(lnome(g.id))}</h3><table><tbody>${g.rs.map(x=>`<tr><td>${esc(x.nome)}</td><td class="num">${moedaI(x.t)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="num">${moedaI(t)}</td></tr></tbody></table></div>`}).join('')}
+  <div class="hxdir-g"><span>Total geral</span><b>${moedaI(tp)}</b></div></section>`;
   return `<div class="head"><div><h1>Relatório de horas pagas</h1></div>
   <div class="ctl"><button class="btn" data-act="print">Imprimir ou salvar em PDF</button></div></div>
   <div class="pimp noprint"><b>Período</b>${atalho.map(([k,l])=>`<button class="btn ghost sm" data-act="hpper" data-v="${k}">${l}</button>`).join('')}<span class="pform"><label>De<input type="date" id="hpini" value="${R.ini}"></label><label>Até<input type="date" id="hpfim" value="${R.fim}"></label><button class="btn ghost sm" data-act="hpaplicar">Aplicar</button></span></div>
@@ -1173,14 +1195,76 @@ V.horaspagas=()=>{
   <label>Setor<select id="hpsetor"><option value="">Todos os setores</option>${setN.map(s=>`<option${s===R.setor?' selected':''}>${esc(s)}</option>`).join('')}</select></label>
   <label>Colaborador<select id="hpcolab"><option value="">Todos os colaboradores</option>${cols.map(([id,n])=>`<option value="${id}"${id===R.colab?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
   <p class="rxtit"><b>${todas?'Todas as lojas':esc(lnome(lids[0]))}</b>${filtro?' · '+esc(filtro):''} · ${br(R.ini)} a ${br(R.fim)} · emitido em ${br(TK)}</p>
-  <div class="kpis"><div class="kpi"><b>${hDur(tm)}</b><span>Horas pagas em ${xs.length} ${xs.length===1?'lançamento':'lançamentos'}</span></div><div class="kpi"><b>${moedaI(tp)}</b><span>Total pago (recibos arredondados)</span></div><div class="kpi"><b>${hDur(pm('P70'))}</b><span>Horas a 70%</span></div><div class="kpi"><b>${hDur(pm('P100'))}</b><span>Horas a 100%</span></div>${pm('N')?`<div class="kpi"><b>${hDur(pm('N'))}</b><span>Horas normais</span></div>`:''}<div class="kpi"><b>${rs.length}</b><span>${rs.length===1?'Colaborador':'Colaboradores'}</span></div>${rs.length?`<div class="kpi"><b>${moedaI(Math.round(tp/rs.length))}</b><span>Média por colaborador</span></div>`:''}</div>
-  ${xs.length?`<div class="ctl noprint" style="margin:0 0 12px">${[['tot','Totais por colaborador'],['med','Média por colaborador']].map(([k,l])=>`<button class="seg${vis===k?' on':''}" data-act="hpvis" data-v="${k}">${l}</button>`).join('')}</div>
-  ${vis==='med'?mediaHtml:`<section><h2>Por colaborador</h2><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Colaborador</th>${todas?'<th>Loja</th>':''}<th>Setor</th><th class="num">Normais</th><th class="num">70%</th><th class="num">100%</th><th class="num">Total de horas</th><th class="num">Valor</th><th class="num">Pago</th>${podeRec?'<th class="noprint"></th>':''}</tr></thead><tbody>
+  ${vis==='dir'&&xs.length?'':`<div class="kpis"><div class="kpi"><b>${hDur(tm)}</b><span>Horas pagas em ${xs.length} ${xs.length===1?'lançamento':'lançamentos'}</span></div><div class="kpi"><b>${moedaI(tp)}</b><span>Total pago (recibos arredondados)</span></div><div class="kpi"><b>${hDur(pm('P70'))}</b><span>Horas a 70%</span></div><div class="kpi"><b>${hDur(pm('P100'))}</b><span>Horas a 100%</span></div>${pm('N')?`<div class="kpi"><b>${hDur(pm('N'))}</b><span>Horas normais</span></div>`:''}<div class="kpi"><b>${rs.length}</b><span>${rs.length===1?'Colaborador':'Colaboradores'}</span></div>${rs.length?`<div class="kpi"><b>${moedaI(Math.round(tp/rs.length))}</b><span>Média por colaborador</span></div>`:''}</div>`}
+  ${xs.length?`<div class="ctl noprint" style="margin:0 0 12px">${[['tot','Totais por colaborador'],['med','Média por colaborador'],['dir','Resumo para a Diretoria']].map(([k,l])=>`<button class="seg${vis===k?' on':''}" data-act="hpvis" data-v="${k}">${l}</button>`).join('')}</div>
+  ${vis==='dir'?dirHtml:vis==='med'?mediaHtml:`<section><h2>Por colaborador</h2><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Colaborador</th>${todas?'<th>Loja</th>':''}<th>Setor</th><th class="num">Normais</th><th class="num">70%</th><th class="num">100%</th><th class="num">Total de horas</th><th class="num">Valor</th><th class="num">Pago</th>${podeRec?'<th class="noprint"></th>':''}</tr></thead><tbody>
   ${rs.map(r=>`<tr><td data-l="Colaborador"><b>${esc(r.nome)}</b></td>${todas?`<td data-l="Loja">${esc(lnome(r.loja))}</td>`:''}<td data-l="Setor">${esc(r.setor)}</td><td class="num" data-l="Normais">${r.m.N?hDur(r.m.N):'—'}</td><td class="num" data-l="70%">${r.m.P70?hDur(r.m.P70):'—'}</td><td class="num" data-l="100%">${r.m.P100?hDur(r.m.P100):'—'}</td><td class="num" data-l="Total de horas">${hDur(r.min)}</td><td class="num" data-l="Valor">${moeda(r.v)}</td><td class="num" data-l="Pago"><b>${moedaI(r.t)}</b></td>${podeRec?`<td class="noprint"><button class="btn ghost sm" data-act="hxrec" data-id="${r.id}" data-ini="${R.ini}" data-fim="${R.fim}" data-edit="hx">Recibo</button></td>`:''}</tr>`).join('')}
   <tr class="hxtot"><td data-l="Total"><b>Total</b></td>${todas?'<td></td>':''}<td></td><td class="num">${pm('N')?hDur(pm('N')):'—'}</td><td class="num">${pm('P70')?hDur(pm('P70')):'—'}</td><td class="num">${pm('P100')?hDur(pm('P100')):'—'}</td><td class="num"><b>${hDur(tm)}</b></td><td class="num">${moeda(tv)}</td><td class="num"><b>${moedaI(tp)}</b></td>${podeRec?'<td class="noprint"></td>':''}</tr></tbody></table></div></section>`}
-  <section style="margin-top:28px"><h2>Lançamentos</h2><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Dia</th><th>Colaborador</th>${todas?'<th>Loja</th>':''}<th>Setor</th><th>Horário</th><th class="num">Horas</th><th>Padrão</th><th class="num">Salário base</th><th class="num">Valor da hora</th><th class="num">Valor</th><th>Lançado por</th></tr></thead><tbody>
-  ${xs.map(x=>`<tr><td data-l="Dia">${br(x.data)} <span class="mut">${DOW[parse(x.data).getDay()]}</span></td><td data-l="Colaborador">${esc(x.nome)}</td>${todas?`<td data-l="Loja">${esc(lnome(x.lojaId))}</td>`:''}<td data-l="Setor">${esc(x.setor)}</td><td data-l="Horário">${x.ini} às ${x.fim}</td><td class="num" data-l="Horas">${hDur(x.min)}</td><td data-l="Padrão">${HXP[x.padrao].nome}</td><td class="num" data-l="Salário base">${moeda(x.salario)}</td><td class="num" data-l="Valor da hora">${moeda(x.vh)}</td><td class="num" data-l="Valor"><b>${moeda(x.valor)}</b></td><td data-l="Lançado por"><small>${esc(x.u)} · ${esc(x.t)}${x.rec?' · recibo '+brs(parse(x.rec)):''}</small></td></tr>`).join('')}</tbody></table></div></section>`:`<div class="vazio"><h2>Nenhuma hora paga no filtro</h2><p>Troque o período ou os filtros. As horas aparecem aqui assim que são lançadas em Horas extras.</p></div>`}`;
+  ${vis==='dir'?'':`<section style="margin-top:28px"><h2>Lançamentos</h2><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Dia</th><th>Colaborador</th>${todas?'<th>Loja</th>':''}<th>Setor</th><th>Horário</th><th class="num">Horas</th><th>Padrão</th><th class="num">Salário base</th><th class="num">Valor da hora</th><th class="num">Valor</th><th>Lançado por</th></tr></thead><tbody>
+  ${xs.map(x=>`<tr><td data-l="Dia">${br(x.data)} <span class="mut">${DOW[parse(x.data).getDay()]}</span></td><td data-l="Colaborador">${esc(x.nome)}</td>${todas?`<td data-l="Loja">${esc(lnome(x.lojaId))}</td>`:''}<td data-l="Setor">${esc(x.setor)}</td><td data-l="Horário">${x.ini} às ${x.fim}</td><td class="num" data-l="Horas">${hDur(x.min)}</td><td data-l="Padrão">${HXP[x.padrao].nome}</td><td class="num" data-l="Salário base">${moeda(x.salario)}</td><td class="num" data-l="Valor da hora">${moeda(x.vh)}</td><td class="num" data-l="Valor"><b>${moeda(x.valor)}</b></td><td data-l="Lançado por"><small>${esc(x.u)} · ${esc(x.t)}${x.rec?' · recibo '+brs(parse(x.rec)):''}</small></td></tr>`).join('')}</tbody></table></div></section>`}`:`<div class="vazio"><h2>Nenhuma hora paga no filtro</h2><p>Troque o período ou os filtros. As horas aparecem aqui assim que são lançadas em Horas extras.</p></div>`}`;
 };
+
+/* ---------- backup e recuperação ---------- */
+const momF=(t,seg=true)=>{const d=new Date(t);return br(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+(seg?':'+pad(d.getSeconds()):'')};
+const momL=t=>{const d=new Date(t);return d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+const haQ=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/6e4));if(m<1)return 'agora mesmo';if(m<60)return `há ${m} min`;const h=Math.floor(m/60);if(h<24)return `há ${h} h`;const d=Math.floor(h/24);return d===1?'há 1 dia':d<60?`há ${d} dias`:`há ${Math.floor(d/30)} meses`};
+const tamF=n=>n>1048575?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const BKT={diario:['Automático','t-mut'],manual:['Manual','t-br'],antes:['Segurança','t-I'],arquivo:['Arquivo','t-A']};
+const BK={rows:null,erro:'',agendado:false,todos:false,ocup:false};
+const bkErro=e=>{const m=(e&&e.message)||'erro';return /fetch|network/i.test(m)?'Sem conexão com a nuvem.':m};
+const bkCarregar=()=>NUV.bk.listar().then(x=>{BK.rows=x.rows;BK.agendado=x.agendado;BK.falta=!!x.falta;BK.erro=''},e=>{BK.rows=BK.rows||[];BK.erro=bkErro(e)}).then(()=>{if(location.hash==='#backup')render()});
+const bkSujo=()=>{if(!DIRTY)return false;toast('Salve ou descarte as alterações da Escala do mês antes.');return true};
+// Guarda tudo antes de uma troca grande de dados (carregar cópia, zerar). Sem o backup guardado, não troca.
+async function bkAntes(motivo){try{await NUV.bk.criar('antes',motivo);BK.rows=null;return true}catch(e){if(e&&e.falta)return true;toast('Nada foi alterado: não foi possível guardar o backup antes. '+bkErro(e));return false}}
+V.backup=()=>{
+  if(!BK.rows){bkCarregar();return '<div class="head"><h1>Backup</h1></div><p class="mut">Carregando…</p>'}
+  if(BK.falta)return '<div class="head"><h1>Backup</h1></div><div class="vazio"><h2>Backup ainda não ativado</h2><p>Falta atualizar o banco de dados para o App 0.57.</p></div>';
+  const rs=BK.rows,u=rs[0],fora=S.copia&&S.copia.bk,velho=!fora||Date.now()-new Date(fora.t)>7*864e5,vis=BK.todos?rs:rs.slice(0,20);
+  return `<div class="head"><h1>Backup</h1><div class="ctl"><label class="btn ghost" style="cursor:pointer" data-edit>Carregar arquivo<input type="file" id="bkfile" hidden></label><button class="btn" data-act="bkcriar" data-edit>Fazer backup agora</button></div></div>
+  ${BK.erro?`<p class="err">${esc(BK.erro)}</p>`:''}
+  <div class="bkc"><div><span>Último backup</span><b>${u?momF(u.momento,false):'Nenhum'}</b><small>${u?haQ(u.momento):''}</small></div>
+  <div><span>Próximo automático</span><b>${BK.agendado?'Às 3h':'Ao abrir o app'}</b><small>todos os dias</small></div>
+  <div class="${velho?'at':''}"><span>Último baixado para o computador</span><b>${fora?momF(fora.t,false):'Nenhum'}</b><small>${fora?haQ(fora.t):''}${velho?(fora?' · ':'')+'baixe um por semana':''}</small></div></div>
+  ${rs.length?`<div class="scroll"><table class="stack bkt"><thead><tr><th>Momento</th><th>Tipo</th><th>Conteúdo</th><th>Feito por</th><th class="num">Tamanho</th><th></th></tr></thead><tbody>${vis.map(r=>{const c=r.resumo||{};return `<tr><td data-l="Momento"><b class="nw">${momF(r.momento)}</b><br><small class="mut">${DOWL[new Date(r.momento).getDay()]} · ${haQ(r.momento)}</small></td><td data-l="Tipo"><span class="tag ${BKT[r.tipo][1]}">${BKT[r.tipo][0]}</span>${r.nome?`<br><small class="mut">${esc(r.nome)}</small>`:''}</td><td data-l="Conteúdo">${[['lojas','loja'],['colaboradores','colaborador'],['acessos','acesso'],['divergencias','divergência']].map(([k,n])=>{const v=c[k]||0;return v+' '+(v===1?n:n==='colaborador'?n+'es':n+'s')}).join(' · ')}</td><td data-l="Feito por">${esc(r.por||'Sistema')}</td><td class="num nw" data-l="Tamanho">${tamF(r.tamanho||0)}</td><td class="nw" data-l=""><button class="btn ghost sm" data-act="bkbaixar" data-id="${r.id}" data-edit>Baixar</button> <button class="btn sm" data-act="bkver" data-id="${r.id}">Ver momento</button></td></tr>`}).join('')}</tbody></table></div>${rs.length>vis.length?`<p><button class="link" data-act="bktodos">Mostrar todos (${rs.length})</button></p>`:''}`:'<div class="vazio"><h2>Nenhum backup ainda</h2></div>'}`};
+// Compara o backup com o estado de agora e só então deixa restaurar
+async function dlgBk(id){
+  const r=BK.rows.find(x=>String(x.id)===String(id));if(!r)return;
+  if(bkSujo())return;
+  open('<h2>Abrindo o backup…</h2>');const meu=dlgBk.n=(dlgBk.n||0)+1;
+  let a,b;try{[a,b]=await Promise.all([NUV.bk.ler(r.id),NUV.bk.agora()])}catch(e){if(dlgBk.n===meu){close();toast('Não foi possível abrir o backup. '+bkErro(e))}return}
+  if(dlgBk.n!==meu||!ov.classList.contains('open'))return;
+  const L=(o,k)=>Array.isArray(o.S[k])?o.S[k]:[],at=o=>L(o,'func').filter(f=>f.status==='ativo');
+  const conta=o=>[['Lojas',L(o,'lojas').length],['Setores',L(o,'setores').length],['Colaboradores ativos',at(o).length],['Desligados',L(o,'func').length-at(o).length],['Candidatos',L(o,'cand').length],['Horas extras lançadas',L(o,'hx').length],['Ajustes na escala',L(o,'ajustes').length],['Escalas finalizadas',L(o,'versoes').length],['Escalas no celular',o.publicadas.length],['Divergências',o.divergencias.length],['Acessos',o.acessos.length]];
+  const ca=conta(a),cb=conta(b);
+  const dif=(x,y,k)=>{const s=new Set(y.map(k));return x.filter(i=>!s.has(k(i)))};
+  const fv=dif(at(a),at(b),f=>f.id),fs=dif(at(b),at(a),f=>f.id),av=dif(a.acessos,b.acessos,x=>x.email),as=dif(b.acessos,a.acessos,x=>x.email).filter(x=>x.email!==b.eu);
+  const niv=x=>x.nivel+'|'+JSON.stringify(x.lojas||x.loja_id||'')+'|'+(x.setor_id||x.setor||'')+'|'+(x.func_id||x.func||''),am=a.acessos.filter(x=>{const y=b.acessos.find(z=>z.email===x.email);return y&&niv(x)!==niv(y)&&x.email!==b.eu});
+  const hk=h=>[h.t,h.u,h.m].join('|'),des=dif(L(b,'hist'),L(a,'hist'),hk),ult=L(a,'hist').slice(0,3);
+  const nomes=(t,l)=>l.length?`<p><b>${t} (${l.length}):</b> ${esc(l.slice(0,12).map(x=>x.nome||x.email).join(', '))}${l.length>12?` e mais ${l.length-12}`:''}</p>`:'';
+  const li=l=>`<ul class="bkh">${l.map(h=>`<li><small>${esc(h.t||'')} · ${esc(h.u||'')}</small>${esc(h.m||'')}</li>`).join('')}</ul>`;
+  open(`<h2>Momento a restaurar</h2><div class="bkm"><b>${momF(r.momento)}</b><span>${esc(momL(r.momento))} · ${haQ(r.momento)}</span><span>${BKT[r.tipo][0]}${r.nome?' · '+esc(r.nome):''}${r.por?' · '+esc(r.por):''}</span></div>
+  <div class="scroll"><table class="bkd"><thead><tr><th></th><th class="num">Neste momento</th><th class="num">Hoje</th></tr></thead><tbody>${ca.map(([n,v],i)=>`<tr${v!==cb[i][1]?' class="dif"':''}><td>${n}</td><td class="num"><b>${v}</b></td><td class="num">${cb[i][1]}</td></tr>`).join('')}</tbody></table></div>
+  ${nomes('Colaboradores que voltam',fv)}${nomes('Colaboradores que saem',fs)}
+  <h3>Últimas alterações até este momento</h3>${ult.length?li(ult):'<p class="mut">Sem registro.</p>'}
+  <h3>${des.length?`${des.length} ${des.length===1?'alteração será desfeita':'alterações serão desfeitas'}`:'Nenhuma alteração registrada depois deste momento'}</h3>${des.length?li(des.slice(0,200)):''}
+  <label class="chk bka" data-edit><input type="checkbox" id="bkac" checked> Restaurar também os acessos das pessoas</label><div id="bkacl">${nomes('Acessos que voltam',av)}${nomes('Acessos que saem',as)}${nomes('Acessos que mudam de nível ou alcance',am)}</div>
+  <p class="mut" data-edit>O estado de agora fica guardado antes.</p>
+  <p class="err" id="err"></p><div class="acts"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="bkrest" data-id="${r.id}" data-edit>Restaurar este momento</button></div>`);
+}
+async function bkRestaurar(b){
+  const r=BK.rows.find(x=>String(x.id)===String(b.dataset.id));if(!r||BK.ocup)return;
+  if(!confirma(b,'Confirmar: voltar para '+momF(r.momento)))return;
+  const ac=$('#bkac').checked;BK.ocup=true;dlg.querySelectorAll('button,input').forEach(x=>x.disabled=true);b.textContent='Restaurando… não feche';
+  try{await NUV.bk.restaurar(r.id,ac)}catch(e){BK.ocup=false;dlg.querySelectorAll('button,input').forEach(x=>x.disabled=false);b.textContent='Restaurar este momento';const x=$('#err');if(x)x.textContent='Nada foi alterado. '+bkErro(e);return}
+  try{sessionStorage.setItem('kostta-restaurado',momF(r.momento))}catch(e){}
+  location.hash='backup';location.reload();
+}
+// Arquivo: baixa o backup completo, ou põe de volta na lista um que foi baixado
+async function bkBaixar(id){
+  try{const f=await NUV.bk.arquivo(id),d=new Date(f.momento),nome=`kostta-rh-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}h${pad(d.getMinutes())}.json`;
+    if(!await salvarArq(nome,JSON.stringify(f)))return;
+    const x={t:new Date().toISOString(),u:QUEM()};S.copia={...S.copia,ger:x,bk:x};save();render();toast('Backup baixado. Guarde também fora deste computador.')}catch(e){toast('Não foi possível baixar. '+bkErro(e))}}
+async function bkImportar(f){try{await NUV.bk.importar(f);BK.rows=null;close();if(location.hash!=='#backup')location.hash='backup';else render();toast(`Backup de ${momF(f.momento)} na lista. Clique em Ver momento para restaurar.`);return ''}catch(e){return bkErro(e)}}
 
 /* ---------- navegação e eventos ---------- */
 const ROUTES=Object.keys(V);
@@ -1191,7 +1275,7 @@ function render(){
   document.querySelectorAll('#tabs a').forEach(a=>{const x=a.getAttribute('href').slice(1);if(x!=='entrega')a.hidden=!rOk(x)});document.querySelectorAll('#tabs .grp').forEach(g=>{g.hidden=![...g.querySelectorAll('.sub a')].some(a=>!a.hidden)});
   if(!rOk(r)){const alt=S.lojas.length?['painel','escala','relatorio','experiencia','divergencias','horasextras','horaspagas','candidatos','funcionarios','lojas','setores','horarios','organograma','feriados'].find(rOk):rOk('lojas')&&'lojas';
     if(alt){location.hash=alt;return}main.innerHTML='<div class="vazio"><h2>Sem telas liberadas</h2><p>O seu perfil ainda não tem nenhuma tela liberada. Fale com a Gerência de RH.</p></div>';return}
-  if(!S.lojas.length&&!['lojas','perfis'].includes(r)){location.hash='lojas';return}
+  if(!S.lojas.length&&!['lojas','perfis','backup'].includes(r)){location.hash='lojas';return}
   const rr=r==='quarentena'?'funcionarios':r;document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+rr));
   document.querySelectorAll('#tabs .grp').forEach(g=>{g.classList.toggle('on',!!g.querySelector('a.on'));g.classList.remove('open')});document.body.classList.remove('menu-open');$('#menuBtn').setAttribute('aria-expanded','false');
   {const a=document.querySelector('#tabs a.on'),g=a&&a.closest('.grp');$('#crumb').innerHTML=a?(g?esc(g.querySelector('.gbtn').textContent)+' › ':'')+'<b>'+esc(a.firstChild.textContent.trim())+'</b>'+(r==='quarentena'?' › <b>Desligados</b>':''):''}
@@ -1229,17 +1313,21 @@ main.addEventListener('change',e=>{
   else if(['hploja','hpsetor','hpcolab'].includes(t.id)){const R=UI.hp;R[t.id.slice(2)]=t.value;if(t.id==='hploja'){R.setor='';R.colab=''}if(t.id==='hpsetor')R.colab='';render()}
   else if(t.id==='dia'&&t.value){UI.dia=t.value;render()}
 });
-document.addEventListener('change',e=>{if(!['impfile','impfile2'].includes(e.target.id)||!e.target.files[0])return;const fl=e.target.files[0];e.target.value='';
+document.addEventListener('change',e=>{if(!['impfile','impfile2','bkfile'].includes(e.target.id)||!e.target.files[0])return;const fl=e.target.files[0],bkf=e.target.id==='bkfile';e.target.value='';
   // Lê o arquivo de qualquer jeito que o navegador aceite (Chrome, Edge, Safari) e diz exatamente o que deu errado
   const erro=m=>{const x=$('#err');if(x&&ov.classList.contains('open'))x.textContent=m;else toast(m)};
   const ler=fl.text?fl.text():new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsText(fl)});
-  ler.then(txt=>{let x;try{x=JSON.parse(String(txt).replace(/^\uFEFF/,'').trim())}catch(err){erro(`O arquivo "${fl.name}" não é uma cópia de dados. Escolha o arquivo baixado em Baixar cópia (termina em .json).`);return}
+  ler.then(async txt=>{let x;try{x=JSON.parse(String(txt).replace(/^\uFEFF/,'').trim())}catch(err){erro(`O arquivo "${fl.name}" não é uma cópia de dados. Escolha o arquivo baixado em Baixar cópia (termina em .json).`);return}
+    if(x&&x.formato==='kostta-rh-backup'){if(bkSujo())return;const m=await bkImportar(x);if(m)erro(m);return}
+    if(bkf){erro(`O arquivo "${fl.name}" não é um backup completo. Para uma cópia de dados, use Zerar ou restaurar dados.`);return}
     if(x&&!Array.isArray(x.lojas)&&x.dados&&Array.isArray(x.dados.lojas))x=x.dados;
     if(!x||!Array.isArray(x.lojas)||!Array.isArray(x.func)){erro(`O arquivo "${fl.name}" não tem lojas e colaboradores. Escolha o arquivo baixado em Baixar cópia.`);return}
-    S=x;norm();nvUsuarios();novoInicio();let gravou=true;try{localStorage.setItem('kostta-rh-v1',JSON.stringify(S))}catch(err){gravou=false}persist();VER++;close();location.hash=S.lojas.length?'painel':'lojas';render();
+    if(!await bkAntes('Antes de carregar cópia'))return;
+    {const o=S.copia||{},n=x.copia&&x.copia.ger,de=n?n.t:fl.lastModified?new Date(fl.lastModified).toISOString():'';x.copia={...o,ger:n&&(!o.ger||n.t>o.ger.t)?n:o.ger,car:{t:new Date().toISOString(),u:QUEM(),de}};if(!x.copia.ger)delete x.copia.ger}
+    S=x;norm();nvUsuarios();novoInicio();S.hist=S.hist||[];S.hist.unshift(hE('Carregou a cópia de dados '+fl.name));let gravou=true;try{localStorage.setItem('kostta-rh-v1',JSON.stringify(S))}catch(err){gravou=false}persist();VER++;close();location.hash=S.lojas.length?'painel':'lojas';render();
     toast(gravou?'Cópia carregada.':'Cópia carregada. Atenção: este navegador não deixou guardar os dados neste computador; ao fechar, carregue a cópia de novo.')},
    ()=>erro('O navegador não conseguiu ler o arquivo. Copie a cópia para uma pasta do computador (ex.: Documentos) e tente de novo.'))});
-dlg.addEventListener('change',e=>{if(e.target.id==='ljall'&&!e.target.checked)dlg.querySelectorAll('[data-lj]').forEach(x=>x.checked=false);if(['nv','lj','ljall'].includes(e.target.id)&&dlg.querySelector('#wfu'))usrCampos();if(e.target.id==='set'&&dlg.querySelector('#hsem')){for(const [k,w] of [['hsem','sem'],['hdom','dom']]){const o=dlg.querySelector('#'+k);o.outerHTML=selHor(k,e.target.value,'',w)}}});
+dlg.addEventListener('change',e=>{if(e.target.id==='bkac')$('#bkacl').hidden=!e.target.checked;if(e.target.id==='ljall'&&!e.target.checked)dlg.querySelectorAll('[data-lj]').forEach(x=>x.checked=false);if(['nv','lj','ljall'].includes(e.target.id)&&dlg.querySelector('#wfu'))usrCampos();if(e.target.id==='set'&&dlg.querySelector('#hsem')){for(const [k,w] of [['hsem','sem'],['hdom','dom']]){const o=dlg.querySelector('#'+k);o.outerHTML=selHor(k,e.target.value,'',w)}}});
 dlg.addEventListener('input',e=>{if(e.target.id==='ztxt'){dlg.querySelectorAll('#zbtn').forEach(a=>{a.href=zapLink(e.target.value)});dlg.querySelectorAll('a[data-zap]').forEach(a=>{const u=new URL(a.href);a.href=zapLink(e.target.value,u.pathname.slice(1))})}if(e.target.id==='adm'&&dlg.querySelector('#expvenc')&&e.target.value)dlg.querySelector('#expvenc').textContent='Vencimentos pela admissão: '+EXP_P.map(p=>p+' dias em '+br(addD(parse(e.target.value),p-1))).join(', ')+'. O aviso aparece 5 dias antes de cada um.'});
 main.addEventListener('input',e=>{if(['hxi','hxe','hxo'].includes(e.target.id))hxIn(e.target)});
 main.addEventListener('input',e=>{if(e.target.id==='busca'){UI.busca=e.target.value;const p=e.target.selectionStart;render();const b=$('#busca');b.focus();b.setSelectionRange(p,p)}});
@@ -1262,13 +1350,15 @@ document.addEventListener('click',e=>{
   else if(a==='sobre')dlgSobre();
   else if(a==='liberar'&&!ro)dlgUsr(null,{nome:b.dataset.nome,email:b.dataset.email,nivel:'col'});
   else if(a==='recusar'&&!ro){if(!confirma(b,'Confirmar recusa'))return;nuvem.recusarPedido(b.dataset.email).then(()=>{render();toast('Pedido recusado.')})}
+  else if(a==='bktodos'){BK.todos=true;render()}
+  else if(a==='bkver'&&pode('tudo'))dlgBk(id);
   else if(a==='modo'){UI.modo=b.dataset.v;render()}
   else if(a==='rxper'){const v=b.dataset.v,y=TODAY.getFullYear(),m=TODAY.getMonth(),r={mes:[new Date(y,m,1),new Date(y,m+1,0)],ant:[new Date(y,m-1,1),new Date(y,m,0)],tri:[new Date(y,m-2,1),new Date(y,m+1,0)],ano:[new Date(y,0,1),new Date(y,11,31)],anoant:[new Date(y-1,0,1),new Date(y-1,11,31)]}[v];if(r){UI.rx.ini=key(r[0]);UI.rx.fim=key(r[1]);render()}}
   else if(a==='rxaplicar'){let i=$('#rxini').value,f=$('#rxfim').value;if(!i||!f){toast('Escolha as duas datas.');return}if(f<i)[i,f]=[f,i];UI.rx.ini=i;UI.rx.fim=f;render()}
   else if(a==='rxf'){UI.rx.f=b.dataset.v;render()}
   else if(a==='hxmes'){const d=parse(UI.hx.mes);UI.hx.mes=key(new Date(d.getFullYear(),d.getMonth()+(+b.dataset.v),1));render()}
   else if(a==='hpper'){const v=b.dataset.v,y=TODAY.getFullYear(),m=TODAY.getMonth(),r={mes:[new Date(y,m,1),new Date(y,m+1,0)],ant:[new Date(y,m-1,1),new Date(y,m,0)],tri:[new Date(y,m-2,1),new Date(y,m+1,0)],ano:[new Date(y,0,1),new Date(y,11,31)],anoant:[new Date(y-1,0,1),new Date(y-1,11,31)]}[v];if(r){UI.hp.ini=key(r[0]);UI.hp.fim=key(r[1]);render()}}
-  else if(a==='hpvis'){UI.hp.vis=b.dataset.v;render()}
+  else if(a==='hpvis'){UI.hp.vis=b.dataset.v;if(b.dataset.v==='dir'&&visLojas().length>1)UI.hp.loja='all';render()}
   else if(a==='hpaplicar'){let i=$('#hpini').value,f=$('#hpfim').value;if(!i||!f){toast('Escolha as duas datas.');return}if(f<i)[i,f]=[f,i];UI.hp.ini=i;UI.hp.fim=f;render()}
   else if(a==='rxzap'){dlgZap('Relatório de experiência',rxResumo(),S.loja)}
   else if(a==='ori'){UI.ori=b.dataset.v;try{localStorage.setItem('kostta-rh-ori',UI.ori)}catch(e){}render()}
@@ -1323,17 +1413,21 @@ document.addEventListener('click',e=>{
   else if(a==='finalizar'){close();if(DIRTY){toast('Salve as alterações antes de finalizar.');dlgSalvar(dlgFinal)}else dlgFinal()}
   else if(a==='ok'&&onOk){const r=onOk();if(r===true){save();close();render();toast(DIRTY?'Alteração feita. Salve quando terminar de revisar.':'Alteração salva e registrada no histórico.')}else $('#err').textContent=r||''}
   else if(a==='delfer'){const fid=onOk&&onOk.id;const x=S.fer.find(f=>f.id===fid);S.fer=S.fer.filter(f=>f.id!==fid);x&&log(`Excluiu o feriado ${x.nome}`);save();close();render();toast('Feriado excluído.')}
-  else if(a==='reset'){if(dlg.contains(b)&&!confirma(b,'Confirmar: restaurar exemplo'))return;S=seed();norm();nvUsuarios();novoInicio();persist();VER++;close();location.hash='painel';render();toast('Dados de exemplo restaurados.')}
+  else if(a==='reset'){if(dlg.contains(b)&&!confirma(b,'Confirmar: restaurar exemplo'))return;bkAntes('Antes de restaurar exemplo').then(ok=>{if(!ok)return;const cp=S.copia;S=seed();S.copia=cp;norm();nvUsuarios();novoInicio();persist();VER++;close();location.hash='painel';render();toast('Dados de exemplo restaurados.')})}
   else if(a==='dados'&&!ro)dlgDados();
-  else if(a==='exportar'){const nome='kostta-rh-'+TK+'.json',txt=JSON.stringify(S,null,1);
-    (DL?DL.save({filename:nome,data:txt}).then(()=>toast('Cópia baixada. Use "Carregar cópia" para voltar a ela.'),()=>toast('Download cancelado.')):Promise.resolve(baixar(nome,txt)))}
-  else if(a==='zerar'&&!ro){if(!confirma(b,'Confirmar: apagar tudo'))return;const fer=$('#kfer').checked?S.fer:[];const dir=S.contatos&&S.contatos.dir;
-    S={lojas:[],setores:[],horarios:[],org:[],func:[],occ:{},ref:S.ref||'2026-12-06',hist:[],fer,cand:[],loja:'',contatos:{dir:dir||{nome:'Diretoria'}}};norm();nvUsuarios();novoInicio();
-    S.hist.unshift(hE('Zerou os dados do protótipo'));persist();VER++;close();location.hash='lojas';render();toast('Dados zerados. Cadastre a primeira loja.')}
+  else if(a==='bkbaixar'&&!ro)bkBaixar(id);
+  else if(a==='bkrest'&&!ro)bkRestaurar(b);
+  else if(a==='bkcriar'&&!ro){if(bkSujo())return;b.disabled=true;b.textContent='Guardando…';NUV.bk.criar('manual','').then(()=>{BK.rows=null;toast('Backup guardado.')},e=>toast('Não foi possível guardar o backup. '+bkErro(e))).then(()=>render())}
+  else if(a==='exportar'){const d=new Date(),ger={t:d.toISOString(),u:QUEM()},nome=`kostta-rh-${br(d).split('/').reverse().join('-')}-${pad(d.getHours())}h${pad(d.getMinutes())}.json`;
+    salvarArq(nome,JSON.stringify({...S,copia:{...S.copia,ger}},null,1)).then(ok=>{if(!ok)return;S.copia={...S.copia,ger};save();toast('Cópia baixada. Use "Carregar cópia" para voltar a ela.')})}
+  else if(a==='zerar'&&!ro){if(!confirma(b,'Confirmar: apagar tudo'))return;const kf=$('#kfer').checked;bkAntes('Antes de zerar os dados').then(ok=>{if(!ok)return;const cp=S.copia;const fer=kf?S.fer:[];const dir=S.contatos&&S.contatos.dir;
+    S={lojas:[],setores:[],horarios:[],org:[],func:[],occ:{},ref:S.ref||'2026-12-06',hist:[],fer,cand:[],loja:'',contatos:{dir:dir||{nome:'Diretoria'}}};S.copia=cp;norm();nvUsuarios();novoInicio();
+    S.hist.unshift(hE('Zerou os dados'));persist();VER++;close();location.hash='lojas';render();toast('Dados zerados. Cadastre a primeira loja.')})}
   else if((a==='dzfunc'||a==='dzloja')&&!ro){const lid=$('#dl').value,l=S.lojas.find(x=>x.id===lid);if(!l)return;
     if(!confirma(b,a==='dzloja'?'Confirmar: excluir '+l.nome:'Confirmar: tirar funcionários'))return;
+    bkAntes(a==='dzloja'?'Antes de excluir '+l.nome:'Antes de limpar '+l.nome).then(ok=>{if(!ok)return;
     limparLoja(lid,a==='dzloja');novoInicio();log(a==='dzloja'?`Excluiu a loja ${l.nome}`:`Tirou os funcionários da ${l.nome}`);persist();close();if(a==='dzloja')location.hash='lojas';render();
-    toast(a==='dzloja'?`${l.nome} excluída.`:`Funcionários da ${l.nome} removidos. Setores e horários mantidos.`)}
+    toast(a==='dzloja'?`${l.nome} excluída.`:`Funcionários da ${l.nome} removidos. Setores e horários mantidos.`)})}
   else if(ro){if(a==='cell')toast(MQ.matches?'No celular a escala é só para consulta. Ajuste pelo computador.':'O seu perfil não tem permissão para ajustar a escala.')}
   else if(a==='cell')dlgCell(b.dataset.f,b.dataset.k);
   else if(a==='func')dlgFunc(id);
@@ -1358,5 +1452,6 @@ document.addEventListener('click',e=>{
 });
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.matches('[data-act][tabindex]'))e.target.click()});
+try{const m=sessionStorage.getItem('kostta-restaurado');if(m){sessionStorage.removeItem('kostta-restaurado');setTimeout(()=>toast('Dados restaurados: '+m),300)}}catch(e){}
 render();
 }

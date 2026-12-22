@@ -5,6 +5,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js';
 // Tela do celular no mesmo arquivo do app: depois de uma atualização o app nunca fica esperando um pedaço que não existe mais.
+/* global __VERSAO__ */
 import { abrirCelular } from './celular.js';
 
 // Se algo falhar enquanto o app abre, mostra o aviso com "Tentar de novo" em vez de ficar parado em "Abrindo…".
@@ -312,7 +313,9 @@ function importar(exemplo, nome) {
         const f = q('#nv-arq').files[0]; if (!f) return;
         try {
           const d = JSON.parse(String(await f.text()).replace(/^\uFEFF/, '').trim());
+          if (d && d.formato === 'kostta-rh-backup') return resolve(d);
           if (!d || !Array.isArray(d.lojas)) throw new Error('formato');
+          d.copia = { ...d.copia, car: { t: new Date().toISOString(), u: nome || '', de: d.copia && d.copia.ger ? d.copia.ger.t : f.lastModified ? new Date(f.lastModified).toISOString() : '' } };
           resolve(d);
         } catch (e) { ver('Este arquivo não é um arquivo de dados do Kostta RH (.json).') }
       };
@@ -428,7 +431,16 @@ export async function iniciar(exemplo) {
   }
   if (!S) {
     if (a.nivel !== 'rh') { tela('<h1>Ainda sem dados</h1><p>O Gerente de RH ainda não carregou os cadastros no app. Tente mais tarde.</p>'); return new Promise(() => {}) }
-    S = await importar(exemplo, a.nome);
+    const arq = await importar(exemplo, a.nome);
+    if (arq.formato === 'kostta-rh-backup') {
+      // Banco novo: o backup completo volta com lojas, acessos, escalas do celular e divergências
+      tela('<h1>Restaurando…</h1><p>Não feche esta janela.</p>');
+      try { await rpc('restaurar_backup', { p_id: await rpc('importar_backup', { p_arquivo: arq }), p_acessos: true, p_ver: __VERSAO__ }) } catch (e) {
+        tela(`<h1>Não foi possível restaurar</h1><p class="nv-erro"></p><button id="nv-de-novo">Tentar de novo</button>`); q('.nv-erro').textContent = e.message; q('#nv-de-novo').onclick = () => location.reload(); return new Promise(() => {});
+      }
+      location.reload(); return new Promise(() => {});
+    }
+    S = arq;
     tela('<h1>Enviando…</h1><p>Gravando os dados na nuvem. Não feche esta janela.</p>');
     await gravarAgora(S, true);
     S = await lerTudo();
@@ -437,6 +449,7 @@ export async function iniciar(exemplo) {
   fecharTela();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') conferirRemoto() });
   addEventListener('online', () => { if (pendente) agendar(pendente) });
+  if (a.nivel === 'rh') rpc('backup_do_dia').catch(() => {}); // garante o backup do dia mesmo sem o agendamento
   status('Conectado como ' + (a.nome || a.email));
   return { S, acesso: a, perfil: NIVEL_PERFIL[a.nivel] };
 }
@@ -447,7 +460,7 @@ export const quandoMudarFora = cb => { aoRemoto = cb };
 
 /* ---------- gravação ---------- */
 export function salvar(S) {
-  if (!ativo || !podeGravar(S)) return;
+  if (!ativo || restaurando || !podeGravar(S)) return;
   agendar(S);
 }
 function agendar(S) {
@@ -457,6 +470,7 @@ function agendar(S) {
 }
 
 async function gravarAgora(S, primeira = false) {
+  if (restaurando) return;
   if (gravando) { clearTimeout(timer); timer = setTimeout(() => gravarAgora(pendente || S), 800); return }
   if (!navigator.onLine) { status('Sem conexão: as alterações ficam guardadas e sobem quando a internet voltar', 'aviso'); return }
   gravando = true; pendente = null;
@@ -533,7 +547,7 @@ async function gravarAcessos(us, primeira) {
 
 /* ---------- mudanças feitas por outra pessoa ---------- */
 async function conferirRemoto() {
-  if (!acesso || gravando || pendente || !navigator.onLine) return;
+  if (!acesso || gravando || pendente || restaurando || !navigator.onLine) return;
   if (await lerDiv() && aoDiv) aoDiv();
   const [a, b, c] = await Promise.all([
     sb.from('rede_dados').select('atualizado_em').maybeSingle(),
@@ -552,6 +566,53 @@ async function recarregar() {
   const S = await lerTudo();
   if (S && aoRemoto) aoRemoto(S);
 }
+
+/* ---------- backup e recuperação (010_backup.sql) ---------- */
+// O banco tira a foto e restaura, sempre por inteiro; aqui só se pede, lista e compara.
+let restaurando = false;
+const rpc = async (nome, args) => {
+  const { data, error } = await sb.rpc(nome, args);
+  if (!error) return data;
+  const e = new Error(error.message);
+  e.falta = error.code === 'PGRST202' || error.code === '42883'; // banco ainda sem o 010_backup.sql
+  if (e.falta) e.message = 'O backup ainda não foi ativado no banco de dados.';
+  throw e;
+};
+// Sobe o que ainda não foi gravado, para o backup sair com tudo o que está na tela
+async function tudoSalvo() {
+  clearTimeout(timer);
+  for (let i = 0; i < 60 && (gravando || pendente); i++) {
+    if (!gravando) { await gravarAgora(pendente); if (pendente) break } else await new Promise(ok => setTimeout(ok, 250));
+  }
+  if (gravando || pendente) throw new Error('Há alterações que ainda não subiram para a nuvem. Confira a internet e tente de novo.');
+}
+const visao = d => ({ S: juntar(d.rede, d.rh, d.lojas), acessos: d.acessos || [], divergencias: d.divergencias || [], publicadas: d.publicadas || [], eu: acesso.email });
+const lerBackup = async (id, campos) => {
+  const { data, error } = await sb.from('backups').select(campos).eq('id', id).single();
+  if (error) throw error;
+  return data;
+};
+export const backup = {
+  async listar() {
+    // 1000 é o limite de linhas por consulta do Supabase; com um backup por dia, sobra
+    const { data, error } = await sb.from('backups').select('id,momento,tipo,nome,por,tamanho,resumo').order('momento', { ascending: false }).limit(1000);
+    if (error) { if (error.code === '42P01' || error.code === 'PGRST205') return { rows: [], agendado: false, falta: true }; throw error }
+    return { rows: data, agendado: await rpc('backup_agendado').catch(() => false) };
+  },
+  async criar(tipo, nome) { await tudoSalvo(); return rpc('criar_backup', { p_tipo: tipo, p_nome: nome || '', p_ver: __VERSAO__ }) },
+  async agora() { await tudoSalvo(); return visao(await rpc('backup_agora')) },
+  async ler(id) { return visao((await lerBackup(id, 'dados')).dados) },
+  async arquivo(id) {
+    const b = await lerBackup(id, 'momento,nome,app_ver,verificacao,dados');
+    return { formato: 'kostta-rh-backup', versao: 1, ...b };
+  },
+  importar: f => rpc('importar_backup', { p_arquivo: f }),
+  async restaurar(id, acessos) {
+    await tudoSalvo();
+    restaurando = true; // daqui até recarregar, esta janela não grava nada por cima
+    try { await rpc('restaurar_backup', { p_id: Number(id), p_acessos: acessos, p_ver: __VERSAO__ }) } catch (e) { restaurando = false; throw e }
+  }
+};
 
 /* ---------- aviso no rodapé ---------- */
 function status(txt, tipo) {
