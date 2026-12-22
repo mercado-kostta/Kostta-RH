@@ -465,3 +465,10 @@ main input[type=checkbox],.dlg input[type=checkbox],main input[type=radio],.dlg 
 .dlg .bkh{list-style:none;margin:6px 0 0;padding:0;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:10px}.bkh li{padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}.bkh li:last-child{border:0}.bkh small{display:block;color:var(--mut)}
 .dlg:has(.bkm) h3{margin:18px 0 4px;font-size:16px}.dlg:has(.bkm) p{font-size:14px;margin:8px 0}.bka{display:flex;gap:8px;align-items:center;margin-top:18px;font-weight:600}
 .cpi{margin:16px 0 0;border-top:1px solid var(--line);padding-top:12px}.cpi .cpt{font-weight:700;margin-bottom:6px}.cpi>div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:15px}.cpi>div dt{color:var(--mut)}.cpi dd{margin:0;text-align:right}.cpi small{display:block;color:var(--mut);font-size:13px}
+
+/* v52: horas a 70% e 100% no resumo da Diretoria */
+.hxdir-l th{padding:6px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#555;text-align:left;border-bottom:1px solid #e5e2dc;background:#faf7f2}
+.hxdir-l th.num{text-align:right}
+.hxdir-l td.num.h,.hxdir-l th.num.h{width:110px}
+.hxdir-l td.num{text-transform:none}
+.hxdir-gh{flex:1;text-align:right;margin-right:18px;font-size:14px;font-weight:600;color:#ddd;text-transform:none;letter-spacing:0}

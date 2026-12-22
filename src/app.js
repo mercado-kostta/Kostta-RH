@@ -936,7 +936,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.57',data:'22/12/2026',base:'Protótipo v51',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.58',data:'22/12/2026',base:'Protótipo v52',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 // Datas do último arquivo .json baixado e do último carregado
 const dhF=t=>{const d=new Date(t);return br(d)+' às '+pad(d.getHours())+':'+pad(d.getMinutes())};
 function copiaInfo(){const c=S.copia||{},l=(n,x,ex)=>`<div><dt>${n}</dt><dd>${x?`<b>${dhF(x.t)}</b>${x.u?`<small>${esc(x.u)}</small>`:''}${ex||''}`:'<span class="mut">Sem registro</span>'}</dd></div>`;
@@ -1186,8 +1186,8 @@ V.horaspagas=()=>{
   const titDir='Horas extras · '+(mesUnico?R.ini.slice(5,7)+'/'+R.ini.slice(0,4):br(R.ini)+' a '+br(R.fim));
   const porLoja=lids.map(id=>({id,rs:rs.filter(x=>x.loja===id)})).filter(g=>g.rs.length);
   const dirHtml=`<section class="hxdir"><h2 class="hxdir-t">${esc(titDir)}</h2>${filtro?`<p class="mut hxdir-f">${esc(filtro)}</p>`:''}
-  ${porLoja.map(g=>{const t=g.rs.reduce((a,x)=>a+x.t,0);return `<div class="hxdir-l"><h3>${esc(lnome(g.id))}</h3><table><tbody>${g.rs.map(x=>`<tr><td>${esc(x.nome)}</td><td class="num">${moedaI(x.t)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="num">${moedaI(t)}</td></tr></tbody></table></div>`}).join('')}
-  <div class="hxdir-g"><span>Total geral</span><b>${moedaI(tp)}</b></div></section>`;
+  ${porLoja.map(g=>{const t=g.rs.reduce((a,x)=>a+x.t,0),h7=g.rs.reduce((a,x)=>a+x.m.P70,0),h1=g.rs.reduce((a,x)=>a+x.m.P100,0);return `<div class="hxdir-l"><h3>${esc(lnome(g.id))}</h3><table><thead><tr><th>Colaborador</th><th class="num h">Horas 70%</th><th class="num h">Horas 100%</th><th class="num">Valor</th></tr></thead><tbody>${g.rs.map(x=>`<tr><td>${esc(x.nome)}</td><td class="num h">${x.m.P70?hDur(x.m.P70):'—'}</td><td class="num h">${x.m.P100?hDur(x.m.P100):'—'}</td><td class="num">${moedaI(x.t)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="num h">${h7?hDur(h7):'—'}</td><td class="num h">${h1?hDur(h1):'—'}</td><td class="num">${moedaI(t)}</td></tr></tbody></table></div>`}).join('')}
+  <div class="hxdir-g"><span>Total geral</span><span class="hxdir-gh">${pm('P70')?'70%: '+hDur(pm('P70')):''}${pm('P70')&&pm('P100')?' · ':''}${pm('P100')?'100%: '+hDur(pm('P100')):''}</span><b>${moedaI(tp)}</b></div></section>`;
   return `<div class="head"><div><h1>Relatório de horas pagas</h1></div>
   <div class="ctl"><button class="btn" data-act="print">Imprimir ou salvar em PDF</button></div></div>
   <div class="pimp noprint"><b>Período</b>${atalho.map(([k,l])=>`<button class="btn ghost sm" data-act="hpper" data-v="${k}">${l}</button>`).join('')}<span class="pform"><label>De<input type="date" id="hpini" value="${R.ini}"></label><label>Até<input type="date" id="hpfim" value="${R.fim}"></label><button class="btn ghost sm" data-act="hpaplicar">Aplicar</button></span></div>
