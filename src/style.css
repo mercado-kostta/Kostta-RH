@@ -443,3 +443,18 @@ main input[type=checkbox],.dlg input[type=checkbox],main input[type=radio],.dlg 
 .aplbar{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:60;background:#0b0b0b;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;max-width:min(92vw,900px);box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:15px}
 .aplbar span{flex:1}.aplbar .btn.ghost{background:transparent;color:#fff;border-color:#666}
 @media print{.aplbar{display:none}}
+
+/* v50: resumo de horas extras para a Diretoria (tela e impressão) */
+.hxdir{max-width:720px;margin:0 auto}
+.hxdir-t{text-align:center;text-transform:uppercase;letter-spacing:.04em;font-size:24px;margin:4px 0 4px;padding:12px;border:2px solid var(--ink);border-radius:10px}
+.hxdir-f{text-align:center;margin:0 0 6px}
+.hxdir-l{margin:18px 0 0;border:1px solid var(--line,#e5e2dc);border-radius:12px;overflow:hidden;break-inside:avoid}
+.hxdir-l h3{margin:0;background:#0b0b0b;color:#fff;text-align:center;text-transform:uppercase;letter-spacing:.04em;font-size:15px;padding:8px 12px;border-bottom:3px solid #f28a1a}
+.hxdir-l table{width:100%;border-collapse:collapse}
+.hxdir-l td{padding:6px 14px;border-bottom:1px solid #f0ede8;font-size:14px;text-transform:uppercase}
+.hxdir-l td.num{text-align:right;white-space:nowrap;width:140px;font-variant-numeric:tabular-nums}
+.hxdir-l tr.tot td{border-bottom:0;border-top:2px solid var(--ink);font-weight:800;background:#faf7f2}
+.hxdir-l tr.tot td:first-child{text-align:right}
+.hxdir-g{display:flex;justify-content:space-between;align-items:center;margin:20px 0 0;padding:14px 18px;border-radius:12px;background:#0b0b0b;color:#fff;font-weight:800;text-transform:uppercase;letter-spacing:.04em;break-inside:avoid}
+.hxdir-g b{color:#f28a1a;font-size:22px;font-variant-numeric:tabular-nums}
+@media print{.hxdir-l h3,.hxdir-g{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
