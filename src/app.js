@@ -162,7 +162,8 @@ const hE=m=>({t:stamp(),u:QUEM(),m,...(UI.perfil==='editor'?{}:{lojaId:S.loja})}
 const log=m=>{S.hist.unshift(hE(m));save()};
 
 /* ---------- regras ---------- */
-const visLojas=()=>{if(UI.perfil!=='gerente')return S.lojas;const v=NV?S.lojas.slice():S.lojas.filter(l=>l.id==='l3');return v.length?v:S.lojas.slice(0,1)};
+const ordLojas=a=>a.slice().sort((x,y)=>(x.nome||'').localeCompare(y.nome||'','pt-BR',{numeric:true,sensitivity:'base'}));
+const visLojas=()=>{if(UI.perfil!=='gerente')return ordLojas(S.lojas);const v=NV?S.lojas.slice():S.lojas.filter(l=>l.id==='l3');return ordLojas(v.length?v:S.lojas.slice(0,1))};
 const loja=()=>S.lojas.find(l=>l.id===S.loja)||S.lojas[0];
 const setoresL=()=>S.setores.filter(s=>s.lojaId===S.loja);
 const setor=id=>S.setores.find(s=>s.id===id);
@@ -884,8 +885,8 @@ function dlgUsr(id,pre){
   const lm=u.lojas==='all'?'all':Array.isArray(u.lojas)?u.lojas:u.lojas?[u.lojas]:[S.loja];
   open(`<h2>${id?'Editar acesso':'Novo acesso'}</h2><p class="sub">Escolha o nível e o alcance: a loja, o setor ou o próprio colaborador.</p><div class="fg">
   <label class="full">Nome<input type="text" id="nome" value="${esc(u.nome)}"></label><label class="full">E-mail de login<input type="text" id="em" value="${esc(u.email)}" inputmode="email"></label>
-  <label>Nível${sel('nv',NIV.map(n=>[n[0],n[1]]),u.nivel)}</label><label id="wlj">Loja${sel('lj',[['all','Todas as lojas'],...S.lojas.map(l=>[l.id,l.nome])],lj)}</label>
-  <fieldset id="wljs" class="full"><legend>Lojas que vê</legend><div class="ljchk"><label class="chk ljall"><input type="checkbox" id="ljall"${lm==='all'?' checked':''}> <b>Todas as lojas</b></label>${S.lojas.map(l=>`<label class="chk"><input type="checkbox" data-lj="${l.id}"${lm==='all'||lm.includes(l.id)?' checked':''}> ${esc(l.nome)}</label>`).join('')}</div></fieldset>
+  <label>Nível${sel('nv',NIV.map(n=>[n[0],n[1]]),u.nivel)}</label><label id="wlj">Loja${sel('lj',[['all','Todas as lojas'],...ordLojas(S.lojas).map(l=>[l.id,l.nome])],lj)}</label>
+  <fieldset id="wljs" class="full"><legend>Lojas que vê</legend><div class="ljchk"><label class="chk ljall"><input type="checkbox" id="ljall"${lm==='all'?' checked':''}> <b>Todas as lojas</b></label>${ordLojas(S.lojas).map(l=>`<label class="chk"><input type="checkbox" data-lj="${l.id}"${lm==='all'||lm.includes(l.id)?' checked':''}> ${esc(l.nome)}</label>`).join('')}</div></fieldset>
   <label id="wst">Setor</label><label id="wfu" class="full">Colaborador</label></div><p class="mut" id="nvdica" style="font-size:14px;margin:10px 0 0"></p>${acts(id?'<button class="btn ghost left" data-act="delusr" data-edit>Excluir</button>':'')}`);
   usrCampos(u);
   onOk=()=>{const nome=val('nome'),nivel=val('nv');if(!nome)return 'Informe o nome.';if(NV&&!/^\S+@\S+\.\S+$/.test(val('em')))return 'Informe um e-mail válido.';const o={nome,email:val('em'),nivel,lojas:nivel==='rh'?'all':val('lj')};
@@ -936,7 +937,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.58',data:'22/12/2026',base:'Protótipo v53',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.59',data:'22/12/2026',base:'Protótipo v54',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 // Datas do último arquivo .json baixado e do último carregado
 const dhF=t=>{const d=new Date(t);return br(d)+' às '+pad(d.getHours())+':'+pad(d.getMinutes())};
 function copiaInfo(){const c=S.copia||{},l=(n,x,ex)=>`<div><dt>${n}</dt><dd>${x?`<b>${dhF(x.t)}</b>${x.u?`<small>${esc(x.u)}</small>`:''}${ex||''}`:'<span class="mut">Sem registro</span>'}</dd></div>`;
@@ -1061,7 +1062,7 @@ function dlgTurno(id){
 function dlgLoja(id){
   const l=S.lojas.find(x=>x.id===id)||{nome:'',cidade:'',cod:''};
   open(`<h2>${id?'Editar loja':'Nova loja'}</h2><p class="sub">${id?'':'A loja nova pode começar com os setores de outra loja. O quadro de horários é o mesmo para todas.'}</p><div class="fg"><label>Nome<input type="text" id="nome" value="${esc(l.nome)}"></label><label>Código<input type="text" id="cod" value="${esc(l.cod)}"></label><label class="full">Cidade ou bairro<input type="text" id="cid" value="${esc(l.cidade)}"></label><label class="full">Gerência (conversa no WhatsApp)<input type="text" id="gn" value="${esc(l.ger?l.ger.nome:'')}"></label><label class="full">Empresa no recibo de horas (razão social)<input type="text" id="emp" value="${esc(l.empresa||'')}"></label><label>CNPJ<input type="text" id="cnpj" value="${esc(l.cnpj||'')}" inputmode="numeric"></label>
-  ${id||!S.lojas.length?'':`<label class="full">Copiar os setores de${sel('cp',[['','Não copiar'],...S.lojas.map(x=>[x.id,x.nome])],S.loja)}</label>`}</div>${acts()}`);
+  ${id||!S.lojas.length?'':`<label class="full">Copiar os setores de${sel('cp',[['','Não copiar'],...ordLojas(S.lojas).map(x=>[x.id,x.nome])],S.loja)}</label>`}</div>${acts()}`);
   onOk=()=>{const nome=val('nome');if(!nome)return 'Informe o nome da loja.';
     const ger={nome:val('gn')||'Gerência '+nome};
     const empresa=val('emp'),cnpj=val('cnpj');
