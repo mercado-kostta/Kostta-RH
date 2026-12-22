@@ -60,7 +60,7 @@ troca("onOk=()=>{const nome=val('nome'),nivel=val('nv');if(!nome)return 'Informe
       "onOk=()=>{const nome=val('nome'),nivel=val('nv');if(!nome)return 'Informe o nome.';if(NV&&!/^\\S+@\\S+\\.\\S+$/.test(val('em')))return 'Informe um e-mail válido.';")
 
 # 6c. Escala publicada e divergências vão para a nuvem.
-troca("const NUV={pub:", "const NUV=NV?{pub:nuvem.publicar,divs:nuvem.divergencias,divNova:nuvem.novaDivergencia,divResolver:nuvem.resolverDivergencia}:{pub:")
+troca("const NUV={bk:BKL,pub:", "const NUV=NV?{bk:nuvem.backup,pub:nuvem.publicar,divs:nuvem.divergencias,divNova:nuvem.novaDivergencia,divResolver:nuvem.resolverDivergencia}:{bk:BKL,pub:")
 
 # 7. Sobre: versão do app (package.json) e de qual protótipo vieram as telas.
 import json
@@ -76,7 +76,7 @@ troca("Os dados foram zerados. Cadastre a primeira loja, depois os setores e hor
 troca('Carregar cópia<input type="file" id="impfile2"', 'Carregar arquivo de dados<input type="file" id="impfile2"', 2)
 
 # 7c. Sem lojas, Perfis continua acessível (liberar pedidos de acesso desde o primeiro dia).
-troca("if(!S.lojas.length&&r!=='lojas'){location.hash='lojas';return}", "if(!S.lojas.length&&!['lojas','perfis'].includes(r)){location.hash='lojas';return}")
+troca("if(!S.lojas.length&&!['lojas','backup'].includes(r)){location.hash='lojas';return}", "if(!S.lojas.length&&!['lojas','perfis','backup'].includes(r)){location.hash='lojas';return}")
 
 # 8. Estilos: style.css vem do protótipo; o que é só do app fica em app-extra.css.
 raiz = pathlib.Path(__file__).resolve().parent.parent
