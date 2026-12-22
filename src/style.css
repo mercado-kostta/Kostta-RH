@@ -475,6 +475,7 @@ main input[type=checkbox],.dlg input[type=checkbox],main input[type=radio],.dlg 
 .hxdir-l thead tr+tr th{padding-top:2px}
 .hxdir-l th[rowspan]{vertical-align:bottom}
 .hxdir-l tr.tot td.num.r{color:inherit}
-.hxdir{max-width:820px}
+.hxdir{max-width:960px}
 .hxdir-l td.num{text-transform:none}
 .hxdir-gh{flex:1;text-align:right;margin-right:18px;font-size:14px;font-weight:600;color:#ddd;text-transform:none;letter-spacing:0}
+@media print{.hxdir-g{flex-wrap:wrap}.hxdir-gh{order:3;flex:0 0 100%;text-align:left;margin:4px 0 0;font-size:11px}}
