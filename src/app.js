@@ -141,7 +141,7 @@ const pode=k=>UI.perfil==='editor'||(k!=='tudo'&&!!((S.perm||{})[NIVP[UI.perfil]
 const isRO=()=>MQ.matches||!pode('escala_aj');
 /* ação -> permissão que ela exige (o que não está aqui é só da Gerência de RH) */
 const ACT_P={cell:'escala_aj',gap:'escala_aj',apsug:'escala_aj',todas:'escala_aj',desfazer:'escala_aj',desfazertudo:'escala_aj',voltar:'escala_aj',descartar:'escala_aj',salvar:'escala_aj',quadro:'escala_aj',apfix:'escala_aj',
-  finalizar:'finalizar',publicar:'finalizar',verimp:'imprimir',zaprel:'rel',expdec:'exp',zapexp:'exp',expdlg:'exp',divres:'div_res',hxlancar:'hx',hxdel:'hx',hxrec:'hx',recprint:'hx',
+  finalizar:'finalizar',publicar:'finalizar',verimp:'imprimir',zaprel:'rel',expdec:'exp',expdlg:'exp',divres:'div_res',hxlancar:'hx',hxdel:'hx',hxrec:'hx',recprint:'hx',
   cand:'cand_ed',addent:'cand_ed',admitir:'cad_ed',func:'cad_ed',desl:'cad_ed',reat:'cad_ed',setor:'cad_ed',org:'cad_ed',delorg:'cad_ed',orgpadrao:'cad_ed'};
 const ROUTE_P={painel:'painel',escala:'painel',entrega:'imprimir',relatorio:'rel',divergencias:'div_ver',experiencia:'exp_rel',horasextras:'hx',horaspagas:'hx_rel',candidatos:'cand_ver',funcionarios:'cad_ver',quarentena:'cad_ver',lojas:'cad_ver',setores:'cad_ver',horarios:'cad_ver',organograma:'cad_ver',feriados:'cad_ver',perfis:'tudo',backup:'tudo'};
 const rOk=r=>pode(ROUTE_P[r]||'tudo');
@@ -671,10 +671,17 @@ function zapLink(txt,num){const d=String(num||'').replace(/\D/g,'');return 'http
 function expMsg(f,e,dec){const s=setor(f.setorId)||{nome:''},p=dec?dec.p:e.etapa,V=expVenc(f,p),dv=dec?dec.dec:e.dec;
   const d=dv==='efetivado'?'decisão: EFETIVAR.':dv==='renovado'?`decisão: RENOVAR até ${p+30} dias (${br(expVenc(f,p+30))}).`:dv==='nao'?`decisão: NÃO RENOVAR. Último dia: ${br(V)}.`:'ainda sem decisão.';
   return `Kostta RH · ${lojaDe(f).nome}\nPeríodo de experiência de ${p} dias de ${f.nome} (${s.nome}, admissão ${br(f.adm)}) vence em ${br(V)}: ${d}`}
+// Lista única dos próximos vencimentos, de todas as lojas que a pessoa vê, por período (formato do Fábio, 28/12).
+// Entram os sem decisão que vencem no prazo do aviso ou já venceram; quem abriu o aviso entra sempre, e a lista vai até a data dele.
+const nomeMsg=n=>n.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (Da|Das|De|Do|Dos|E)(?= )/g,m=>m.toLowerCase());
+function expMsgLista(e0){
+  const ids=visLojas().map(l=>l.id),ate=Math.max(LIM.exp,e0?e0.dias:0);
+  const xs=S.func.filter(f=>ids.includes(f.lojaId)&&f.status==='ativo').map(f=>[f,expInfo(f)]).filter(([,e])=>e&&e.dec==='pendente'&&e.dias<=ate).sort((a,b)=>a[1].venc-b[1].venc||a[0].nome.localeCompare(b[0].nome,'pt-BR'));
+  return 'Seguem os próximos vencimentos de experiência:\n'+EXP_P.map(p=>{const g=xs.filter(([,e])=>e.etapa===p);return g.length?`${p} dias:\n`+g.map(([f,e])=>`* ${nomeMsg(f.nome)} ${brs(e.venc)} (${lojaDe(f).nome.replace(/^Loja/,'loja')})${e.dias<0?' - vencido':''}`).join('\n'):''}).filter(Boolean).join('\n\n')}
 function dlgExp(fid,dec){
   const f=S.func.find(x=>x.id===fid);if(!f)return;const e=expInfo(f);
   if(!e&&!dec){toast('Este colaborador não está mais em experiência.');return}
-  const s=setor(f.setorId)||{nome:''},im=e?impactoExp(f):{extra:0},rh=S.contatos.rh,di=S.contatos.dir,txt=expMsg(f,e,dec);
+  const s=setor(f.setorId)||{nome:''},im=e?impactoExp(f):{extra:0},rh=S.contatos.rh,di=S.contatos.dir,txt=!dec&&e.dec==='pendente'?expMsgLista(e):expMsg(f,e,dec);
   const linha=p=>{const v=(f.exp||{})['d'+p],V=expVenc(f,p),h=((f.exp||{}).hist||[]).filter(x=>x.p===p).at(-1);return `<tr><th>${p} dias</th><td class="nw">${br(V)}</td><td>${v==='renovado'?'<span class="tag t-ok">Renovado</span>':v==='efetivado'?'<span class="tag t-ok">Efetivado</span>':v==='nao'?'<span class="tag t-bad">Não renovar</span>':e&&e.etapa===p?`<span class="tag ${urg(e).cls}">${urg(e).txt}</span>`:'<span class="mut">Pendente</span>'}${h?` <span class="mut" style="font-size:13px">em ${br(h.t)} por ${esc(h.u)}</span>`:''}</td></tr>`};
   const bt=(nome,num,cad)=>`<a class="btn ${num?'red':'ghost'}" href="${zapLink(txt,num)}" target="_blank" rel="noopener" data-act="zapopen" data-zap="1">Enviar para ${esc(nome)}</a>${num?'':`<span class="mut" style="font-size:13px">Sem número cadastrado: no WhatsApp, escolha a conversa.${UI.perfil==='editor'?` <button class="link" data-act="${cad}">Cadastrar número</button>`:''}</span>`}`;
   open(`<h2>Experiência · ${esc(f.nome)}</h2><p class="sub">${esc(s.nome)} · ${esc(lojaDe(f).nome)} · admissão ${br(f.adm)}</p>
@@ -683,7 +690,7 @@ function dlgExp(fid,dec){
   <div class="ctl"><button class="btn" data-act="expdec" data-id="${f.id}" data-v="ok">${expAcao(e.etapa)}</button><button class="btn ghost" data-act="expdec" data-id="${f.id}" data-v="nao">Não renovar</button></div>`:''}
   ${dec?`<div class="alert ok" style="margin-top:14px"><b>Decisão registrada.</b> Agora avise o RH e a Diretoria.</div>`:''}
   <h4 style="margin:16px 0 4px">Aviso pelo WhatsApp</h4>
-  <textarea id="ztxt" aria-label="Mensagem">${esc(txt)}</textarea>
+  <textarea id="ztxt" rows="${Math.max(3,Math.min(14,txt.split('\n').length+1))}" aria-label="Mensagem">${esc(txt)}</textarea>
   <div class="zaps zap2"><div>${bt(rh.nome||'RH',rh.zap,'contrh')}</div><div>${bt(di.nome||'Diretoria',di.zap,'contdir')}</div></div>
   <div class="acts">${e&&e.dec==='nao'&&!dec?`<button class="btn ghost left" data-act="expdec" data-id="${f.id}" data-v="pendente">Voltar para pendente</button>`:''}<button class="btn ghost" data-act="zapcopy">Copiar mensagem</button><button class="btn ghost" data-act="close">Fechar</button></div>`);
 }
@@ -953,7 +960,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.61',data:'28/12/2026',base:'Protótipo v57',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.62',data:'28/12/2026',base:'Protótipo v58',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 // Datas do último arquivo .json baixado e do último carregado
 const dhF=t=>{const d=new Date(t);return br(d)+' às '+pad(d.getHours())+':'+pad(d.getMinutes())};
 function copiaInfo(){const c=S.copia||{},l=(n,x,ex)=>`<div><dt>${n}</dt><dd>${x?`<b>${dhF(x.t)}</b>${x.u?`<small>${esc(x.u)}</small>`:''}${ex||''}`:'<span class="mut">Sem registro</span>'}</dd></div>`;
@@ -1399,7 +1406,6 @@ document.addEventListener('click',e=>{
   else if(a==='verimp')location.hash='entrega';
   else if(a==='lay'){UI.lay=b.dataset.v;try{localStorage.setItem('kostta-rh-lay',UI.lay)}catch(e){}render()}
   else if(a==='gap')dlgGap(b.dataset.s,b.dataset.k,b.dataset.t);
-  else if(a==='zapexp'){const f=S.func.find(x=>x.id===id),e=expInfo(f),im=impactoExp(f),s=setor(f.setorId);dlgZap('Experiência a vencer: '+f.nome,`Kostta ${lojaDe(f).nome}: o período de experiência de ${e.etapa} dias de ${f.nome} (${s.nome}, ${TURNO[f.tSem].toLowerCase()}) vence em ${br(e.venc)}. ${e.dec==='nao'?'Decisão: não renovar.':'Ainda sem decisão de '+(e.etapa===30?'renovação':'efetivação')+'.'} ${im.extra>0?`Se sair, ${im.extra} turnos do setor ficam abaixo do mínimo nos 30 dias seguintes; é preciso planejar a cobertura.`:'Se sair, a cobertura do setor se mantém.'}`,f.lojaId)}
   else if(a==='zaprel'){dlgZap('Remanejamentos e cobertura',resumo,S.loja)}
   else if(a==='zapopen'){S.hist.unshift(hE('Abriu o WhatsApp para notificar: '+dlg.querySelector('h2').textContent));save()}
   else if(a==='zapcopy'){navigator.clipboard.writeText($('#ztxt').value).then(()=>toast('Mensagem copiada.'),()=>toast('Não foi possível copiar neste navegador.'))}
