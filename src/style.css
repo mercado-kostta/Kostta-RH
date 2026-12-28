@@ -324,7 +324,7 @@ textarea{width:100%;min-height:150px;font-size:15px}
 .fst table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .fst col.cd{width:74px}.fst col.cw{width:42px}
 .sheet.fst table th,.sheet.fst table td{font-size:var(--fz);line-height:1.25;padding:3px 5px;border:1px solid #c9c9c9;vertical-align:top}
-.sheet.fst thead tr.cab th{text-align:left;background:#fff;color:inherit;border:0;padding:0;font-weight:400}.sheet.fst thead tr:not(.cab) th{background:#1b1b1b;color:#fff;font-weight:700;text-align:left;border-color:#1b1b1b;overflow-wrap:anywhere}
+.sheet.fst thead tr.cab th{text-align:left;background:#fff;color:inherit;border:0;padding:0;font-weight:400}.sheet.fst thead tr:not(.cab) th{background:#1b1b1b;color:#fff;font-weight:700;text-align:left;border-color:#1b1b1b;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
 .sheet.fst td.dt b{display:block;font-weight:700}.sheet.fst td.dt small{display:block;color:var(--red);font-weight:700;font-size:calc(var(--fz) - 2px);line-height:1.2}
 .sheet.fst td.dw{color:var(--mut)}
 .sheet.fst tr.wk td{border-top:2px solid #555}
@@ -480,6 +480,25 @@ main input[type=checkbox],.dlg input[type=checkbox],main input[type=radio],.dlg 
 .dlg .bkh{list-style:none;margin:6px 0 0;padding:0;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:10px}.bkh li{padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}.bkh li:last-child{border:0}.bkh small{display:block;color:var(--mut)}
 .dlg:has(.bkm) h3{margin:18px 0 4px;font-size:16px}.dlg:has(.bkm) p{font-size:14px;margin:8px 0}.bka{display:flex;gap:8px;align-items:center;margin-top:18px;font-weight:600}
 .cpi{margin:16px 0 0;border-top:1px solid var(--line);padding-top:12px}.cpi .cpt{font-weight:700;margin-bottom:6px}.cpi>div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:15px}.cpi>div dt{color:var(--mut)}.cpi dd{margin:0;text-align:right}.cpi small{display:block;color:var(--mut);font-size:13px}
+
+/* v60: nenhum texto passa por cima do vizinho. Cabeçalho das escalas quebra linha; feriado ocupa Data e Dia */
+.fed thead th,.sheet.fst thead tr.cab th{white-space:normal}
+:is(.fed,.fst) td.dt.df .dd{display:flex}:is(.fed,.fst) td.dt.df small{overflow-wrap:anywhere}
+.fst td.dt.df .dd b{flex:0 0 calc(var(--fz)*4.6 + 12px)}.fst td.dt.df .dd span{color:var(--mut)}
+.fed td.dt.df{border-right:2px solid #1b1b1b}.fed td.dt.df .dd b{flex:0 0 70px}.fed td.dt.df .dd small{color:var(--mut);font-weight:400}
+:is(.fed,.fst) td{overflow-wrap:break-word}
+table.g .nm b{white-space:normal;overflow-wrap:anywhere;overflow:visible}
+.cal>div,.mcal>div{overflow-wrap:anywhere}
+.chip{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+/* folha da loja inteira: siglas centradas e sem corte, dia da semana cabe na coluna */
+.sheet.lj table.g :is(thead th.d,td){padding:0;text-align:center;overflow:visible}.sheet.lj table.g thead th.d{padding:3px 0;font-size:calc(var(--fz) - 1px);letter-spacing:-.03em}
+.sheet.lj tr.rod td{font-size:calc(var(--fz) - 2px);line-height:1.2;letter-spacing:-.03em}.sheet.lj td.c-FER{font-size:calc(var(--fz) - 2px);letter-spacing:-.04em}.sheet.lj table.g .nm{padding:3px 6px 3px 0}
+@media print{.sheet.lj .setor,.sheet.lj tr{break-inside:avoid}}
+.nmbt,.fcol td b{overflow-wrap:anywhere}.pimp label,.pimp select{max-width:100%}
+@media(max-width:600px){table.g .nm small{white-space:normal}.stack td.nw,.stack td .nw{white-space:normal}.stack td{flex-wrap:wrap}.stack td:has(>div.nw){display:block}.stack td>div.nw{margin-top:4px}}
+/* v60: relatório de experiência resumido */
+.rxc{max-width:560px}.rxc h2{margin:20px 0 4px;font-size:18px}.rxn{margin:0;font-weight:600}
+.rxc ul{list-style:none;margin:0;padding:0}.rxc li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;min-height:38px;padding:4px 0;border-bottom:1px solid var(--line)}.rxc li .link{margin-left:auto;min-height:28px;padding:2px 0}
 
 /* v52: horas a 70% e 100% no resumo da Diretoria */
 .hxdir-l th{padding:6px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#555;text-align:left;border-bottom:1px solid #e5e2dc;background:#faf7f2}

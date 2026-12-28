@@ -21,9 +21,9 @@ body.cel{margin:0;background:#f3f1ee;font-family:'Plus Jakarta Sans',system-ui,s
 body.cel>*:not(#cel):not(.cel-ov){display:none!important}
 #cel{max-width:560px;margin:0 auto;min-height:100vh;background:#fff;padding-bottom:24px}
 .cel-top{background:#0b0b0b;color:#fff;padding:14px 16px calc(14px);padding-top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;border-bottom:3px solid #f28a1a;position:sticky;top:0;z-index:5}
-.cel-top img{width:40px;height:40px;border-radius:50%}
+.cel-top img{flex:none;width:40px;height:40px;border-radius:50%}
 .cel-top b{display:block;font-size:17px}.cel-top small{display:block;color:#bdbdbd;font-size:13px}
-.cel-top button{margin-left:auto;background:none;border:1px solid #555;color:#fff;border-radius:8px;padding:8px 12px;font:inherit;font-size:14px}
+.cel-top button{flex:none;margin-left:auto;background:none;border:1px solid #555;color:#fff;border-radius:8px;padding:8px 12px;font:inherit;font-size:14px}
 .cel-sec{padding:16px}
 .cel-sel{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #ccc;border-radius:10px;background:#fff}
 .cel-mes{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
