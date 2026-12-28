@@ -124,7 +124,8 @@ export async function abrirCelular(sb, acesso, offline = false) {
       const escolha = enc ? `<label for="cel-func" style="display:block;font-weight:600;font-size:14px;margin:0 0 6px">Colaborador do setor</label><select id="cel-func" class="cel-sel" style="margin-bottom:14px">${xs.map(l => `<option value="${esc(l.func_id)}"${l.func_id === U.func ? ' selected' : ''}>${esc(l.dados.nome)}</option>`).join('')}</select>` : '';
       if (!D) corpo = nav + escolha + `<div class="cel-vazio"><p>A escala de ${mesTxt(U.mes).toLowerCase()} ainda não foi publicada para você.</p></div>`;
       else {
-        const dias = D.dias || [], hj = hoje();
+        // Escalas publicadas antes da 0.61 traziam o fim da experiência: no celular vira um traço
+        const dias = (D.dias || []).map(d => d.c === 'DES' ? { ...d, c: '', t: '—' } : d), hj = hoje();
         const trab = dias.filter(d => WORK.has(d.c)).length;
         const lis = dias.map(d => {
           const w = WORK.has(d.c), dt = parse(d.d);
