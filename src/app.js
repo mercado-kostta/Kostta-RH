@@ -169,6 +169,20 @@ const ordLojas=a=>a.slice().sort((x,y)=>(x.nome||'').localeCompare(y.nome||'','p
 const visLojas=()=>{if(UI.perfil!=='gerente')return ordLojas(S.lojas);const v=NV?S.lojas.slice():S.lojas.filter(l=>l.id==='l3');return ordLojas(v.length?v:S.lojas.slice(0,1))};
 const loja=()=>S.lojas.find(l=>l.id===S.loja)||S.lojas[0];
 const lojaDe=f=>S.lojas.find(l=>l.id===f.lojaId)||loja();
+// Nome nas escalas e listas: só o primeiro; se outra pessoa ativa da mesma loja tem o mesmo primeiro nome, primeiro e último.
+// Se ainda assim ficar igual, o nome inteiro (e a matrícula, se até ele se repetir), para ninguém ser confundido.
+const semAc=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+let NC={ver:-1,src:null,n:0,m:null};
+function nomeC(f){
+  if(NC.ver!==VER||NC.src!==S.func||NC.n!==S.func.length){
+    const pt=x=>(x.nome||'').trim().split(/\s+/),pu=x=>{const p=pt(x);return p.length>1?p[0]+' '+p[p.length-1]:p[0]},m=new Map(),por={};
+    S.func.forEach(x=>{if(x.status==='ativo')(por[x.lojaId]=por[x.lojaId]||[]).push(x)});
+    S.func.forEach(x=>{const o=(por[x.lojaId]||[]).filter(y=>y!==x),ig=g=>o.some(y=>semAc(g(y))===semAc(g(x))),tudo=y=>pt(y).join(' ');
+      m.set(x.id,!ig(y=>pt(y)[0])?pt(x)[0]:!ig(pu)?pu(x):tudo(x)+(ig(tudo)&&x.mat?' ('+x.mat+')':''))});
+    NC={ver:VER,src:S.func,n:S.func.length,m}}
+  return NC.m.get(f.id)||f.nome}
+// Palavra comprida ganha pontos de quebra por sílaba (hífen invisível): só aparecem quando a coluna é estreita
+const sil=(x,n=10)=>String(x??'').replace(/\S+/g,w=>w.length<n?w:w.replace(/([aeiouáéíóúâêôãõà])(?=[bcdfgjklmnpqrstvxzç][aeiouáéíóúâêôãõà])/gi,(m,a,i)=>i>0&&i<w.length-3?a+'\u00AD':a));
 const lojaNome=id=>(S.lojas.find(l=>l.id===id)||{nome:''}).nome;
 // Lojas da tela: a escolhida ou, sem escolha, todas as que a pessoa vê
 const naTela=id=>S.loja?id===S.loja:visLojas().some(l=>l.id===id);
@@ -246,9 +260,9 @@ function day(s,d,nivel=0){
       if(!f)break;avail.splice(avail.indexOf(f),1);
       const c=cells[f.id];c.code=t;c.moved=true;cnt.I--;cnt[t]++;
       const ausF=fs.filter(x=>x!==f&&(sun?x.tDom:x.tSem)===t&&!WORK.has(cells[x.id].code));
-      const aus=ausF.map(x=>x.nome+' ('+LBL[cells[x.id].code].toLowerCase()+')');
+      const aus=ausF.map(x=>nomeC(x)+' ('+LBL[cells[x.id].code].toLowerCase()+')');
       const cat=ausF.some(x=>['FA','AT','FE'].includes(cells[x.id].code))?'aus':ausF.length?'folga':'quadro';
-      c.motivo=`${f.nome} vai do Intermediário para ${TURNO[t]}`+(aus.length?`, cobrindo ${aus.join(' e ')}`:'')+(f.pri===pref?'.':`. O intermediário ${pref} não estava disponível.`);
+      c.motivo=`${nomeC(f)} vai do Intermediário para ${TURNO[t]}`+(aus.length?`, cobrindo ${aus.join(' e ')}`:'')+(f.pri===pref?'.':`. O intermediário ${pref} não estava disponível.`);
       moves.push({f,t,txt:c.motivo,cat});
     }
   }
@@ -262,7 +276,7 @@ function monthStats(m,ds){
   for(const s of setoresL())for(const d of (ds||monthDays(m))){
     const r=day(s,d);moves+=r.moves.length;
     r.moves.forEach(x=>ev.push({d,s,kind:'mv',txt:x.txt,cat:x.cat,f:x.f,t:x.t}));
-    for(const t in r.cov){const [n,mi]=r.cov[t];if(n<mi){gaps++;const bl=[...new Map(r.bloq.filter(b=>b.t===t).map(b=>[b.f.id,b])).values()];ev.push({d,s,kind:'gap',t,n,mi,txt:`${TURNO[t]} com ${n} de ${mi}, sem quem cubra.`+(bl.length?` ${bl.map(b=>`${b.f.nome}: só ${fmtMin(b.m)} de descanso`).join('; ')}.`:'')})}}
+    for(const t in r.cov){const [n,mi]=r.cov[t];if(n<mi){gaps++;const bl=[...new Map(r.bloq.filter(b=>b.t===t).map(b=>[b.f.id,b])).values()];ev.push({d,s,kind:'gap',t,n,mi,txt:`${TURNO[t]} com ${n} de ${mi}, sem quem cubra.`+(bl.length?` ${bl.map(b=>`${nomeC(b.f)}: só ${fmtMin(b.m)} de descanso`).join('; ')}.`:'')})}}
   }
   return {gaps,moves,ev};
 }
@@ -306,11 +320,11 @@ function sugestoes(g,primeira){
   const ordem=[...fs].sort((a,b)=>(r.cells[b.id].code==='I')-(r.cells[a.id].code==='I')||(b.tSem==='I')-(a.tSem==='I'));
   const add=(ch,tipo,txt)=>{const ev=avaliar(s,ch);if(ev.ganho>0&&ev.ok){out.push({ch,tipo,txt,ev,s});return !!primeira}return false};
   for(const f of ordem){const c=r.cells[f.id];if(!WORK.has(c.code)||c.code===t||!r.cov[c.code]||c.he)continue;const [n,m]=r.cov[c.code];if(n<=m)continue;
-    if(add([[f,d,t]],'turno',`${f.nome}: ${TURNO[c.code].toLowerCase()} para ${TURNO[t].toLowerCase()} em ${brs(d)}.`))return out}
+    if(add([[f,d,t]],'turno',`${nomeC(f)}: ${TURNO[c.code].toLowerCase()} para ${TURNO[t].toLowerCase()} em ${brs(d)}.`))return out}
   if(d.getDay()!==0&&d>=T2){const mon=addD(d,1-d.getDay());
     for(const f of fs){const c=r.cells[f.id];if(!['FS','FC'].includes(c.code)||c.manual||!(f.tSem===t||f.tSem==='I'))continue;
       for(let i=0;i<6;i++){const d2=addD(mon,i);if(key(d2)===r.k||d2<T2)continue;const c2=day(s,d2).cells[f.id];if(!WORK.has(c2.code)||c2.manual)continue;
-        if(add([[f,d,t],[f,d2,c.code]],'folga',`${f.nome}: trabalha ${brs(d)} (${TURNO[t].toLowerCase()}) e folga ${brs(d2)}.`))return out}}}
+        if(add([[f,d,t],[f,d2,c.code]],'folga',`${nomeC(f)}: trabalha ${brs(d)} (${TURNO[t].toLowerCase()}) e folga ${brs(d2)}.`))return out}}}
   const pi=x=>x.tipo==='turno'&&x.ch[0][0].tSem==='I'?0:x.tipo==='turno'?1:2;
   return out.sort((a,b)=>b.ev.ganho-a.ev.ganho||pi(a)-pi(b)).slice(0,5);
 }
@@ -323,7 +337,7 @@ function ultimas(g,primeira){
     for(const f of [...fs].sort((a,b)=>(r.cells[b.id].code==='I')-(r.cells[a.id].code==='I'))){const c=r.cells[f.id];if(!WORK.has(c.code)||c.code===t||c.he||!c.hor)continue;const p=c.hor.split('-');
       const ex=t==='A'?hm(p[0])-hm(alvo[0]):hm(alvo[alvo.length-1])-hm(p[p.length-1]);if(ex<=0||ex>LIM.he)continue;
       const he=t==='A'?{t,ini:alvo[0],min:ex}:{t,fim:alvo[alvo.length-1],min:ex};
-      if(add([[f,d,null,he]],'he',`${f.nome}: ${t==='A'?`entra ${alvo[0]} (era ${p[0]})`:`sai ${alvo[alvo.length-1]} (era ${p[p.length-1]})`} em ${brs(d)}, +${fmtMin(ex)}.`))return out}}
+      if(add([[f,d,null,he]],'he',`${nomeC(f)}: ${t==='A'?`entra ${alvo[0]} (era ${p[0]})`:`sai ${alvo[alvo.length-1]} (era ${p[p.length-1]})`} em ${brs(d)}, +${fmtMin(ex)}.`))return out}}
   // Trabalho na folga (dobra) não é sugerido: regra do RH (05/12/2026).
   return out.sort((a,b)=>b.ev.ganho-a.ev.ganho||(a.tipo==='he'?-1:1)).slice(0,4);
 }
@@ -357,7 +371,7 @@ function folgaFixa(s){
     const nd=f.rod==='ND'||semDomF(f);for(const campo of nd?['fs']:['fs','fc']){const de=f[campo];
       for(let v=1;v<=6;v++){if(v===f.fs||(!nd&&v===f.fc))continue;f[campo]=v;const g=gapsOf(s,ds).length,vv=violas(f,[ds[0],ds.at(-1)]);f[campo]=de;
         if(g<antes&&vv<=vb&&(!best||g<best.depois))best={f,campo,de,para:v,antes,depois:g}}}
-    if(best){best.txt=`Mudar a ${best.campo==='fs'?'folga semanal':'folga compensatória'} de ${f.nome} de ${DOWL[best.de].toLowerCase()} para ${DOWL[best.para].toLowerCase()}.`;out.push(best)}}
+    if(best){best.txt=`Mudar a ${best.campo==='fs'?'folga semanal':'folga compensatória'} de ${nomeC(f)} de ${DOWL[best.de].toLowerCase()} para ${DOWL[best.para].toLowerCase()}.`;out.push(best)}}
   return out.sort((a,b)=>a.depois-b.depois).slice(0,4);
 }
 function reforco(s){
@@ -407,14 +421,14 @@ V.painel=()=>{
   const col=(s,r,t)=>{
     if(!r.cov[t])return `<div data-l="${TURNO[t]}"><span class="mut">Sem turno</span></div>`;
     const [n,m]=r.cov[t];const fs=ativos(s.id).filter(f=>r.cells[f.id].code===t);
-    return `<div data-l="${TURNO[t]}"><div class="cov"><span class="tag ${n<m?'t-bad':'t-ok'}">${n}/${m}</span>${esc(span(hora(s,t,d,r.fe)))}</div><div class="chips">${fs.map(f=>`<span class="chip t-${t}${r.cells[f.id].moved?' mv':''}" title="${esc(r.cells[f.id].motivo||fmtH(r.cells[f.id].hor))}">${esc(f.nome)}${r.cells[f.id].moved?' <small>remanejado</small>':''}</span>`).join('')||'<span class="mut" style="font-size:14px">Ninguém</span>'}</div></div>`};
+    return `<div data-l="${TURNO[t]}"><div class="cov"><span class="tag ${n<m?'t-bad':'t-ok'}">${n}/${m}</span>${esc(span(hora(s,t,d,r.fe)))}</div><div class="chips">${fs.map(f=>`<span class="chip t-${t}${r.cells[f.id].moved?' mv':''}" title="${esc(r.cells[f.id].motivo||fmtH(r.cells[f.id].hor))}">${esc(nomeC(f))}${r.cells[f.id].moved?' <small>remanejado</small>':''}</span>`).join('')||'<span class="mut" style="font-size:14px">Ninguém</span>'}</div></div>`};
   return tb+avisoDiv()+`<div class="head"><div><h1>${esc(L.nome)}: quem trabalha em ${DOWL[d.getDay()].toLowerCase()}, ${br(d)}</h1><p>${fe?`<span class="tag t-bad">${esc(fe.nome)}</span> ${fe.fechada?'Loja fechada.':'Horário especial neste dia.'}`:''}</p></div>
     <div class="ctl"><label for="dia" class="mut" style="font-size:14px">Dia</label><input type="date" id="dia" value="${UI.dia}"><button class="btn ghost sm" data-act="hoje">Hoje</button></div></div>
   <div class="ptot"><span class="mut">Totais do período</span>${perNav()}</div>
   <div class="kpis"><div class="kpi"><b>${quadro}</b><span>Quadro previsto</span></div><div class="kpi${cad!==quadro?' bad':''}"><b>${cad}</b><span>Ativos cadastrados</span></div><div class="kpi${cad!==quadro?' bad':''}"><b>${cad-quadro>0?'+':''}${cad-quadro}</b><span>Diferença do quadro</span></div><div class="kpi"><b>${esc_}</b><span>Escalados no dia</span></div><div class="kpi"><b>${st.moves}</b><span>Remanejamentos no período</span></div><a class="kpi${st.gaps?' bad':''}" href="#relatorio" style="color:inherit;text-decoration:none"><b>${st.gaps}</b><span>Turnos descobertos no período ›</span></a></div>
   <div class="board"><div class="brow hd"><div>Setor</div><div>Abertura</div><div>Intermediário</div><div>Fechamento</div><div>Folgas e ausências</div></div>
   ${rows.map((r,i)=>{const s=ss[i],off=ativos(s.id).filter(f=>!WORK.has(r.cells[f.id].code));
-    return `<div class="brow"><div class="sec"><b>${esc(s.nome)}</b><span>${ativos(s.id).length} de ${s.quadro} no quadro</span></div>${['A','I','F'].map(t=>col(s,r,t)).join('')}<div data-l="Folgas e ausências"><div class="chips">${off.map(f=>`<span class="chip off">${esc(f.nome)} <small>${r.cells[f.id].code}</small></span>`).join('')||'<span class="mut" style="font-size:14px">Nenhuma</span>'}</div></div></div>`}).join('')||'<div class="empty">Esta loja ainda não tem setores cadastrados.</div>'}
+    return `<div class="brow"><div class="sec"><b>${esc(s.nome)}</b><span>${ativos(s.id).length} de ${s.quadro} no quadro</span></div>${['A','I','F'].map(t=>col(s,r,t)).join('')}<div data-l="Folgas e ausências"><div class="chips">${off.map(f=>`<span class="chip off">${esc(nomeC(f))} <small>${r.cells[f.id].code}</small></span>`).join('')||'<span class="mut" style="font-size:14px">Nenhuma</span>'}</div></div></div>`}).join('')||'<div class="empty">Esta loja ainda não tem setores cadastrados.</div>'}
   </div>
   ${(()=>{const xs=expLista().filter(([f,e])=>e.dec==='nao'||e.dias<=30);return xs.length&&pode('exp')?`<section style="margin-top:32px"><h2>Experiências a vencer</h2><ul class="list exp">${xs.map(([f,e])=>expItem(f,e)).join('')}</ul></section>`:''})()}
   <div class="side"><section><h2>Feriados e eventos do período</h2><ul class="list">${prox.map(x=>`<li><span>${br(x.data)} <span class="mut">${DOW[parse(x.data).getDay()]}</span></span><span><b>${esc(x.nome)}</b><br><span class="mut" style="font-size:14px">${x.fechada?'Loja fechada':x.tipo==='Evento da loja'?'Evento da loja':'Horário especial'}${x.obs?' · '+esc(x.obs):''}</span></span></li>`).join('')||'<li>Nenhum feriado ou evento neste período.</li>'}</ul><p style="margin:8px 0 0"><a href="#feriados" style="color:var(--brand-ink);font-weight:600">Abrir o calendário ›</a></p></section>
@@ -430,15 +444,15 @@ function grid(s,o={}){
   const mvn=days.reduce((a,r)=>a+r.moves.length,0);
   const alert=!o.ro&&Object.keys(gp).length?`<div class="alert"><b>Quadro insuficiente:</b> ${Object.entries(gp).map(([t,n])=>`${TURNO[t].toLowerCase()} abaixo do mínimo em ${n} ${n>1?'dias':'dia'}`).join(', ')}. <a href="#relatorio">Ver relatório</a></div>`:'';
   const exps=fs.map(f=>[f,expInfo(f)]).filter(([f,e])=>e&&(expAvisa(e)||e.venc<=days[days.length-1].d&&e.venc>=addD(days[0].d,-1)));
-  const expAlert=o.ro||!pode('exp')||!exps.length?'':`<div class="alert warn expx"><b>Experiência:</b> ${exps.map(([f,e])=>`${esc(f.nome)} (${e.etapa} dias em ${brs(e.venc)}${e.dec==='nao'?', não renova':''})`).join(', ')}. Clique na etiqueta laranja para decidir.</div>`;
-  const restAlert=!o.ro&&qb.length?`<div class="alert"><b>Descanso menor que ${LIM.inter}h entre jornadas:</b> ${qb.slice(0,4).map(x=>`${esc(x.f.nome)} em ${brs(x.d)} (${fmtMin(x.m)})`).join(', ')}${qb.length>4?` e mais ${qb.length-4}`:''}. Clique no dia para ajustar.</div>`:'';
+  const expAlert=o.ro||!pode('exp')||!exps.length?'':`<div class="alert warn expx"><b>Experiência:</b> ${exps.map(([f,e])=>`${esc(nomeC(f))} (${e.etapa} dias em ${brs(e.venc)}${e.dec==='nao'?', não renova':''})`).join(', ')}. Clique na etiqueta laranja para decidir.</div>`;
+  const restAlert=!o.ro&&qb.length?`<div class="alert"><b>Descanso menor que ${LIM.inter}h entre jornadas:</b> ${qb.slice(0,4).map(x=>`${esc(nomeC(x.f))} em ${brs(x.d)} (${fmtMin(x.m)})`).join(', ')}${qb.length>4?` e mais ${qb.length-4}`:''}. Clique no dia para ajustar.</div>`:'';
   const head=`<section class="setor"><div class="shead"><h2>${esc(s.nome)}</h2>${o.ro?'':`<small>${fs.length} de ${s.quadro} no quadro · prioridade de cobertura: ${TURNO[s.prio]}</small>`}</div>${alert}${restAlert}${expAlert}<div class="hrs">${hrs}</div>`;
   if(o.folha)return head+gridFolha(s,o,days,fs,ant)+'</section>';
   return head+`
   <div class="scroll"><table class="g"><thead><tr><th class="nm">Funcionário</th>${days.map(r=>`<th class="d${r.sun?' sun':''}${r.fe?' fer':''}${r.k===TK?' hoje':''}${!o.ro&&Object.values(r.cov).some(c=>c[0]<c[1])?' gd':''}"${r.fe?` data-act="fer" data-id="${r.fe.id}" title="${esc(r.fe.nome)}: ${r.fe.fechada?'loja fechada':'horário especial'}" tabindex="0"`:''}>${DOW[r.d.getDay()]}<b>${r.d.getDate()}</b></th>`).join('')}</tr></thead><tbody>
   ${o.ro?'':TS(s).map(t=>`<tr class="cv"><th class="nm">${TURNO[t]}</th>${days.map(r=>{const [n,m]=r.cov[t];if(n>=m){const rk=r.cov[t][2];return !o.ro&&rk&&n-rk<m?`<td class="risk" title="Em risco: experiência vence sem decisão; sem a pessoa fica ${n-rk} de ${m}">${n}/${m}</td>`:`<td>${n}/${m}</td>`}if(o.ro)return `<td class="bad">${n}/${m}!</td>`;const gid=s.id+'|'+r.k+'|'+t,sg=keys.has(gid),ul=o.ult&&o.ult.has(gid);return `<td class="bad gap${sg?'':ul?' ult':' nosug'}" data-act="gap" data-s="${s.id}" data-k="${r.k}" data-t="${t}" tabindex="0" title="${sg?'Clique para ver as sugestões de ajuste':ul?'Só com hora extra (até 1h30)':'Sem solução: falta de pessoas no quadro ou dia já passou'}">${n}/${m}</td>`}).join('')}</tr>`).join('')}
   <tr class="rod"><th class="nm" style="font-size:13px;color:var(--mut)">Rodízio no domingo</th>${days.map(r=>`<td>${r.sun?sunGroups(r.d).replace('·','<br>'):''}</td>`).join('')}</tr>
-  ${fs.map(f=>`<tr><th class="nm"><b>${esc(f.nome)}</b><small>${semDomF(f)?'Sem domingo':ROD[f.rod]} · ${esc(turNome(HOR(f.hSem))||TURNO[f.tSem])}${f.pri?' '+f.pri:''}</small>${o.ro?'':expBt(f,days)}</th>${days.map((r,i)=>{const c=r.cells[f.id];const aj=S.aj[f.id+'|'+r.k];const dsc=WORK.has(c.code)?descanso(((i?days[i-1]:ant).cells[f.id]||{}).hor,c.hor):Infinity,rq=!o.ro&&dsc<LIM.inter*60;const tip=[rq?`Descanso de ${fmtMin(dsc)} desde a jornada anterior: menor que ${LIM.inter}h`:'',o.ro?LBLP(c.code):LBL[c.code],c.risk&&!o.ro?`Experiência de ${c.risk.etapa} dias venceu em ${br(c.risk.venc)} sem decisão`:'',c.hor?fmtH(c.hor):'',o.ro?semExp(c.motivo):c.motivo||'',c.hd?'Horário especial'+(c.hd.nome==='horário do dia'?' do dia':': '+c.hd.nome)+' ('+c.hd.sigla+')':'',aj?'Ajuste: '+aj:c.manual&&!c.hd?'Lançado manualmente':'',r.fe?r.fe.nome:''].filter(Boolean).join(' · ');return `<td class="c c-${c.code}${c.risk&&!o.ro?' rk':''}${c.moved?' mv':''}${c.manual&&!aj?' man':''}${aj?' aj':''}${rq?' rest':''}${r.fe?' fercol':''}"${o.ro?'':' data-act="cell"'} data-f="${f.id}" data-k="${r.k}" title="${esc(tip)}">${(()=>{if(c.hd&&!c.moved&&WORK.has(c.code))return esc(c.hd.sigla);if(c.code==='DES')return o.ro?'—':'<span class="expx">DES</span>';if(!WORK.has(c.code)||c.moved)return c.code;const H=HOR(r.sun?f.hDom:f.hSem);return H&&H.turno===c.code?esc(TUR(H.turnoId).sigla):c.code})()}</td>`}).join('')}</tr>`).join('')||`<tr><td colspan="${days.length+1}" class="mut" style="text-align:left;padding:14px 0">Nenhum funcionário ativo neste setor.</td></tr>`}
+  ${fs.map(f=>`<tr><th class="nm"><b title="${esc(f.nome)}">${esc(sil(nomeC(f)))}</b><small>${semDomF(f)?'Sem domingo':ROD[f.rod]} · ${esc(turNome(HOR(f.hSem))||TURNO[f.tSem])}${f.pri?' '+f.pri:''}</small>${o.ro?'':expBt(f,days)}</th>${days.map((r,i)=>{const c=r.cells[f.id];const aj=S.aj[f.id+'|'+r.k];const dsc=WORK.has(c.code)?descanso(((i?days[i-1]:ant).cells[f.id]||{}).hor,c.hor):Infinity,rq=!o.ro&&dsc<LIM.inter*60;const tip=[rq?`Descanso de ${fmtMin(dsc)} desde a jornada anterior: menor que ${LIM.inter}h`:'',o.ro?LBLP(c.code):LBL[c.code],c.risk&&!o.ro?`Experiência de ${c.risk.etapa} dias venceu em ${br(c.risk.venc)} sem decisão`:'',c.hor?fmtH(c.hor):'',o.ro?semExp(c.motivo):c.motivo||'',c.hd?'Horário especial'+(c.hd.nome==='horário do dia'?' do dia':': '+c.hd.nome)+' ('+c.hd.sigla+')':'',aj?'Ajuste: '+aj:c.manual&&!c.hd?'Lançado manualmente':'',r.fe?r.fe.nome:''].filter(Boolean).join(' · ');return `<td class="c c-${c.code}${c.risk&&!o.ro?' rk':''}${c.moved?' mv':''}${c.manual&&!aj?' man':''}${aj?' aj':''}${rq?' rest':''}${r.fe?' fercol':''}"${o.ro?'':' data-act="cell"'} data-f="${f.id}" data-k="${r.k}" title="${esc(tip)}">${(()=>{if(c.hd&&!c.moved&&WORK.has(c.code))return esc(c.hd.sigla);if(c.code==='DES')return o.ro?'—':'<span class="expx">DES</span>';if(!WORK.has(c.code)||c.moved)return c.code;const H=HOR(r.sun?f.hDom:f.hSem);return H&&H.turno===c.code?esc(TUR(H.turnoId).sigla):c.code})()}</td>`}).join('')}</tr>`).join('')||`<tr><td colspan="${days.length+1}" class="mut" style="text-align:left;padding:14px 0">Nenhum funcionário ativo neste setor.</td></tr>`}
   </tbody></table></div></section>`;
 }
 const expBt=(f,days)=>{const e=expInfo(f);if(!e||!pode('exp')||!(expAvisa(e)||e.dias<0||e.dec==='nao'||(days&&days.length&&e.venc<=days[days.length-1].d&&e.venc>=addD(days[0].d,-1))))return '';const u=urg(e);return `<button class="expbt ${u.n>=3||e.dec==='nao'?'crit':''}" data-act="expdlg" data-id="${f.id}" title="Experiência: decidir e avisar RH e Diretoria">Experiência ${e.etapa}d · ${e.dec==='nao'?'sai '+brs(e.venc):u.txt.toLowerCase()}</button>`};
@@ -449,8 +463,8 @@ function gridFolha(s,o,days,fs,ant){
     if(o.ro)return `<td class="cv bad">${n}/${m}!</td>`;const gid=s.id+'|'+r.k+'|'+t,sg=keys.has(gid),ul=o.ult&&o.ult.has(gid);
     return `<td class="cv bad gap${sg?'':ul?' ult':' nosug'}" data-act="gap" data-s="${s.id}" data-k="${r.k}" data-t="${t}" tabindex="0" title="${sg?'Clique para ver as sugestões de ajuste':ul?'Só com hora extra (até 1h30)':'Sem solução: falta de pessoas no quadro ou dia já passou'}">${n}/${m}</td>`};
   return `<div class="scroll fed"><table style="min-width:${128+fs.length*116+T.length*58}px"><colgroup><col class="cd"><col class="cw">${fs.map(()=>'<col>').join('')}${T.map(()=>'<col class="ccov">').join('')}</colgroup>
-  <thead><tr><th class="sd">Data</th><th class="sw">Dia</th>${fs.map(f=>`<th><b>${esc(f.nome)}</b><small>${semDomF(f)?'Sem domingo':ROD[f.rod]} · ${esc(turNome(HOR(f.hSem))||TURNO[f.tSem])}${f.pri?' '+f.pri:''}</small>${expBt(f,days)}</th>`).join('')}${T.map((t,j)=>`<th class="cvh${j?'':' c1'}" title="${TURNO[t]}: escalados / mínimo">${{A:'Abert.',I:'Interm.',F:'Fech.'}[t]||t}</th>`).join('')}</tr></thead><tbody>
-  ${days.map((r,i)=>`<tr class="${r.fe?'ferrow':r.sun?'sunrow':''}${r.d.getDay()===1&&i?' wk':''}${r.k===TK?' hoje':''}"><td class="sd dt"${r.fe?` data-act="fer" data-id="${r.fe.id}" tabindex="0" title="${esc(r.fe.nome)}: ${r.fe.fechada?'loja fechada':'horário especial'}"`:''}><b>${brs(r.d)}</b>${r.fe?`<small>${esc(r.fe.nome)}</small>`:''}</td><td class="sw dw">${DOW[r.d.getDay()]}${r.sun?`<small>${sunGroups(r.d).replace('·','<br>')}</small>`:''}</td>${fs.map(f=>{const c=r.cells[f.id],w=WORK.has(c.code),aj=S.aj[f.id+'|'+r.k];
+  <thead><tr><th class="sd">Data</th><th class="sw">Dia</th>${fs.map(f=>`<th><b title="${esc(f.nome)}">${esc(sil(nomeC(f)))}</b><small>${semDomF(f)?'Sem domingo':ROD[f.rod]} · ${esc(turNome(HOR(f.hSem))||TURNO[f.tSem])}${f.pri?' '+f.pri:''}</small>${expBt(f,days)}</th>`).join('')}${T.map((t,j)=>`<th class="cvh${j?'':' c1'}" title="${TURNO[t]}: escalados / mínimo">${{A:'Abert.',I:'Interm.',F:'Fech.'}[t]||t}</th>`).join('')}</tr></thead><tbody>
+  ${days.map((r,i)=>`<tr class="${r.fe?'ferrow':r.sun?'sunrow':''}${r.d.getDay()===1&&i?' wk':''}${r.k===TK?' hoje':''}">${(()=>{const dia=DOW[r.d.getDay()]+(r.sun?`<small>${sunGroups(r.d).replace('·','<br>')}</small>`:'');return r.fe?`<td class="sd dt df" colspan="2" data-act="fer" data-id="${r.fe.id}" tabindex="0" title="${esc(r.fe.nome)}: ${r.fe.fechada?'loja fechada':'horário especial'}"><div class="dd"><b>${brs(r.d)}</b><span class="dw">${dia}</span></div><small>${esc(sil(r.fe.nome))}</small></td>`:`<td class="sd dt"><b>${brs(r.d)}</b></td><td class="sw dw">${dia}</td>`})()}${fs.map(f=>{const c=r.cells[f.id],w=WORK.has(c.code),aj=S.aj[f.id+'|'+r.k];
     const dsc=w?descanso(((i?days[i-1]:ant).cells[f.id]||{}).hor,c.hor):Infinity,rq=dsc<LIM.inter*60;
     const tip=[rq?`Descanso de ${fmtMin(dsc)} desde a jornada anterior: menor que ${LIM.inter}h`:'',o.ro?LBLP(c.code):LBL[c.code],c.risk&&!o.ro?`Experiência de ${c.risk.etapa} dias venceu em ${br(c.risk.venc)} sem decisão`:'',c.motivo||'',aj?'Ajuste: '+aj:c.manual&&!c.hd?'Lançado manualmente':'',r.fe?r.fe.nome:''].filter(Boolean).join(' · ');
     const cls=`fc ${w?'tu-'+c.code:'off'+(['FA','AT','FE'].includes(c.code)?' aus':'')}${c.risk?' rk':''}${aj?' aj':''}`;
@@ -504,7 +518,7 @@ function dlgSalvar(depois){
   open(`<h2>Salvar alterações na escala?</h2><p class="sub">${DIRTY} ${DIRTY>1?'passos':'passo'}, ${novos.length} ${novos.length===1?'ajuste':'ajustes'}.</p>
   ${novos.length?`<h4 style="margin:10px 0 4px">Ajustes</h4><ul class="list">${novos.map(a=>`<li><span>${esc(a.setor)}</span><span>${esc(a.txt)}${['he','dobra'].includes(a.tipo)?' <span class="tag t-bad">custo</span>':''}</span></li>`).join('')}</ul>`:''}
   ${man>0?`<p>${man} ${man>1?'outras mudanças':'outra mudança'} (lançamentos na célula, ajustes desfeitos ou folga fixa no cadastro).</p>`:''}
-  ${avis.length?`<div class="alert warn"><b>Comunicar os colaboradores:</b> ${avis.map(a=>esc(a.txt.split(' ')[0])+' até '+br(a.aviso)).join(', ')}.</div>`:''}${acts('','Salvar alterações')}`);
+  ${avis.length?`<div class="alert warn"><b>Comunicar os colaboradores:</b> ${avis.map(a=>esc(a.txt.split(':')[0])+' até '+br(a.aviso)).join(', ')}.</div>`:''}${acts('','Salvar alterações')}`);
   onOk=()=>{DIRTY=0;UNDO=[];SNAP=null;S.hist.unshift(hE(`Salvou ${novos.length} ajustes na escala de ${MES[UI.mes.getMonth()]}`));persist();if(depois)setTimeout(depois,0);return true};
 }
 function selo(){const v=versao();return v.st==='ok'?`Versão ${v.last.n} · finalizada em ${v.last.t}`:'Rascunho, não finalizada'}
@@ -521,8 +535,8 @@ function folhaSetor(s){
   const hrs=h=>h.split('-').reduce((a,v,i,arr)=>i%2?a:a+`<span class="h">${v} às ${arr[i+1]||''}</span>`,'');
   return grupos.map((fs,gi)=>{const n=fs.length,fz=Math.floor(fstFz(W,Math.max(n,1))*2)/2;
   return `<div class="sheet pb fst" style="--fz:${fz}px;max-width:${W+42}px">
-  <div class="scroll"><table><colgroup><col style="width:${Math.round(4.6*fz+12)}px"><col style="width:${Math.round(2.6*fz+12)}px">${fs.map(()=>'<col>').join('')}</colgroup><thead><tr class="cab"><th colspan="${n+2}"><h2>Escala de trabalho · ${esc(s.nome)}${ng>1?` <span class="mut" style="font-size:.7em">parte ${gi+1} de ${ng}</span>`:''}</h2><p class="mut" style="margin:2px 0 8px">Kostta ${esc(L.nome)} · ${br(days[0].d)} a ${br(last)} · ${selo()}</p><p class="fst-leg">Barra à esquerda do horário: <i class="tu-A"></i>Abertura <i class="tu-I"></i>Intermediário <i class="tu-F"></i>Fechamento · fundo cinza: domingo · fundo rosa: feriado · linha grossa: começo da semana</p></th></tr><tr><th>Data</th><th>Dia</th>${fs.map(f=>`<th>${esc(f.nome)}</th>`).join('')}</tr></thead><tbody>
-  ${days.map((r,i)=>`<tr class="${r.fe?'ferrow':r.sun?'sunrow':''}${r.d.getDay()===1&&i?' wk':''}"><td class="nw dt"><b>${brs(r.d)}</b>${r.fe?`<small>${esc(r.fe.nome)}</small>`:''}</td><td class="dw">${DOW[r.d.getDay()]}</td>${fs.map(f=>{const c=r.cells[f.id];return WORK.has(c.code)?`<td class="tu-${c.code}">${hrs(c.hor)}${c.moved?'<span class="tg">remanejado</span>':''}${S.aj[f.id+'|'+r.k]?'<span class="tg">ajustado</span>':''}</td>`:`<td class="off">${LBLP(c.code)}</td>`}).join('')}</tr>`).join('')}
+  <div class="scroll"><table><colgroup><col style="width:${Math.round(4.6*fz+12)}px"><col style="width:${Math.round(2.6*fz+12)}px">${fs.map(()=>'<col>').join('')}</colgroup><thead><tr class="cab"><th colspan="${n+2}"><h2>Escala de trabalho · ${esc(s.nome)}${ng>1?` <span class="mut" style="font-size:.7em">parte ${gi+1} de ${ng}</span>`:''}</h2><p class="mut" style="margin:2px 0 8px">Kostta ${esc(L.nome)} · ${br(days[0].d)} a ${br(last)} · ${selo()}</p><p class="fst-leg">Barra à esquerda do horário: <i class="tu-A"></i>Abertura <i class="tu-I"></i>Intermediário <i class="tu-F"></i>Fechamento · fundo cinza: domingo · fundo rosa: feriado · linha grossa: começo da semana</p></th></tr><tr><th>Data</th><th>Dia</th>${fs.map(f=>`<th>${esc(sil(nomeC(f)))}</th>`).join('')}</tr></thead><tbody>
+  ${days.map((r,i)=>`<tr class="${r.fe?'ferrow':r.sun?'sunrow':''}${r.d.getDay()===1&&i?' wk':''}">${r.fe?`<td class="dt df" colspan="2"><div class="dd"><b>${brs(r.d)}</b><span>${DOW[r.d.getDay()]}</span></div><small>${esc(sil(r.fe.nome))}</small></td>`:`<td class="nw dt"><b>${brs(r.d)}</b></td><td class="dw">${DOW[r.d.getDay()]}</td>`}${fs.map(f=>{const c=r.cells[f.id];return WORK.has(c.code)?`<td class="tu-${c.code}">${hrs(c.hor)}${c.moved?'<span class="tg">remanejado</span>':''}${S.aj[f.id+'|'+r.k]?'<span class="tg">ajustado</span>':''}</td>`:`<td class="off">${sil(LBLP(c.code))}</td>`}).join('')}</tr>`).join('')}
   </tbody></table></div></div>`}).join('');
 }
 function folhaColab(f){
@@ -532,7 +546,7 @@ function folhaColab(f){
     if(c.moved)notas.push(`${DOW[d.getDay()]} ${brs(d)}: remanejado ${NA[c.code]}`);
     if(aj)notas.push(`${DOW[d.getDay()]} ${brs(d)}: ajuste na escala. ${aj}`);if(c.he)notas.push(`${DOW[d.getDay()]} ${brs(d)}: hora extra de ${fmtMin(c.he.min)}.`);
     const hh=w?c.hor.split('-').reduce((a,v,i,arr)=>i%2?a:a+`<span class="hh">${v}–${arr[i+1]||''}</span>`,''):'';
-    return `<div class="${w?'k-'+c.code:'o'}"><b>${d.getDate()}</b><span class="lb"><span class="full">${w?TURNO[c.code]:LBLP(c.code)}</span><span class="cod">${c.code==='DES'?'—':c.code}</span></span>${hh}${r.fe?`<span class="fn">${esc(r.fe.nome)}</span>`:''}${c.moved||aj?'<span class="nt">alterado</span>':''}</div>`});
+    return `<div class="${w?'k-'+c.code:'o'}"><b>${d.getDate()}</b><span class="lb"><span class="full">${sil(w?TURNO[c.code]:LBLP(c.code))}</span><span class="cod">${c.code==='DES'?'—':c.code}</span></span>${hh}${r.fe?`<span class="fn">${esc(sil(r.fe.nome))}</span>`:''}${c.moved||aj?'<span class="nt">alterado</span>':''}</div>`});
   return `<div class="sheet pb"><h2>${esc(f.nome)}</h2><p class="mut" style="margin:4px 0 0">Escala ${perDe().replace(/^de (\d)/,'de $1')} · ${esc(s.nome)} · Kostta ${esc(loja().nome)} · matrícula ${esc(f.mat)} · ${selo()}</p>
   <p style="margin:8px 0 0">${trab} dias de trabalho · ${fol} folgas · ${dom} ${dom===1?'domingo trabalhado':'domingos trabalhados'}${fer?` · ${fer} ${fer>1?'feriados':'feriado'}`:''}</p>
   <div class="cal">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(x=>`<div class="wd">${x}</div>`).join('')}${'<div></div>'.repeat(lead)}${cells.join('')}</div>
@@ -557,7 +571,7 @@ V.entrega=()=>{
 function dlgGap(sid,k,t){
   const s=setor(sid),d=parse(k),r=day(s,d),[n,m]=r.cov[t];
   GAPARG=[sid,k,t];const G={s,d,t,n,m,k};SUGS=sugestoes(G);const ULT=SUGS.length?[]:ultimas(G);const base0=SUGS.length;SUGS=SUGS.concat(ULT);
-  const fora=ativos(s.id).filter(f=>(d.getDay()===0?f.tDom:f.tSem)===t&&!WORK.has(r.cells[f.id].code)).map(f=>`${f.nome} (${LBL[r.cells[f.id].code].toLowerCase()})`);
+  const fora=ativos(s.id).filter(f=>(d.getDay()===0?f.tDom:f.tSem)===t&&!WORK.has(r.cells[f.id].code)).map(f=>`${nomeC(f)} (${LBL[r.cells[f.id].code].toLowerCase()})`);
   open(`<h2>${esc(s.nome)}: ${TURNO[t].toLowerCase()} com ${n} de ${m}</h2><p class="sub">${DOWL[d.getDay()]}, ${br(d)}.${fora.length?' Fora do turno: '+esc(fora.join(', '))+'.':''}</p>
   ${d<TODAY?`<div class="alert">Dia já passou: lance na célula da pessoa.</div>`:''}
   ${SUGS.slice(0,base0).map((x,i)=>`<div class="sug"><p>${esc(x.txt)}</p><small>${x.tipo==='turno'?'Troca de turno':`Troca de folga · avisar até ${brs(addD(new Date(Math.min(...x.ch.map(c=>+c[1]))),-LIM.aviso))}`} · descobertos ${x.ev.antes} para ${x.ev.depois}</small><button class="btn sm" data-act="apsug" data-i="${i}" data-edit>Aplicar</button></div>`).join('')}
@@ -676,7 +690,7 @@ const nomeMsg=n=>n.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUp
 function expMsgLista(e0){
   const ids=visLojas().map(l=>l.id),ate=Math.max(LIM.exp,e0?e0.dias:0);
   const xs=S.func.filter(f=>ids.includes(f.lojaId)&&f.status==='ativo').map(f=>[f,expInfo(f)]).filter(([,e])=>e&&e.dec==='pendente'&&e.dias<=ate).sort((a,b)=>a[1].venc-b[1].venc||a[0].nome.localeCompare(b[0].nome,'pt-BR'));
-  return 'Seguem os próximos vencimentos de experiência:\n'+EXP_P.map(p=>{const g=xs.filter(([,e])=>e.etapa===p);return g.length?`${p} dias:\n`+g.map(([f,e])=>`* ${nomeMsg(f.nome)} ${brs(e.venc)} (${lojaDe(f).nome.replace(/^Loja/,'loja')})${e.dias<0?' - vencido':''}`).join('\n'):''}).filter(Boolean).join('\n\n')}
+  return 'Seguem os próximos vencimentos de experiência:\n'+EXP_P.map(p=>{const g=xs.filter(([,e])=>e.etapa===p);return g.length?`${p} dias:\n`+g.map(([f,e])=>`* ${nomeMsg(nomeC(f))} ${brs(e.venc)} (${lojaDe(f).nome.replace(/^Loja/,'loja')})${e.dias<0?' - vencido':''}`).join('\n'):''}).filter(Boolean).join('\n\n')}
 function dlgExp(fid,dec){
   const f=S.func.find(x=>x.id===fid);if(!f)return;const e=expInfo(f);
   if(!e&&!dec){toast('Este colaborador não está mais em experiência.');return}
@@ -741,22 +755,22 @@ V.relatorio=()=>{
     return {s,m,g,leitura,folga:m.filter(e=>e.cat==='folga').length,aus:m.filter(e=>e.cat==='aus').length,quadro:m.filter(e=>e.cat==='quadro').length}});
   const pess={};mv.forEach(e=>{const p=pess[e.f.id]||(pess[e.f.id]={f:e.f,s:e.s,A:0,F:0,folga:0,aus:0});p[e.t]++;p[e.cat==='aus'?'aus':'folga']++});
   const pl=Object.values(pess).sort((a,b)=>(b.A+b.F)-(a.A+a.F));
-  resumo=`Kostta ${loja().nome}: remanejamentos e cobertura, ${mes}\n\n`+linhas.map(l=>`${l.s.nome}: ${l.m.length} remanejamentos (${l.folga} por folga regular, ${l.aus} por falta/atestado/férias${l.quadro?`, ${l.quadro} por turno menor que o mínimo`:''}). ${l.leitura}`).join('\n')+`\n\nColaboradores mais remanejados: `+pl.slice(0,5).map(p=>`${p.f.nome} (${p.A+p.F})`).join(', ')+'.';
+  resumo=`Kostta ${loja().nome}: remanejamentos e cobertura, ${mes}\n\n`+linhas.map(l=>`${l.s.nome}: ${l.m.length} remanejamentos (${l.folga} por folga regular, ${l.aus} por falta/atestado/férias${l.quadro?`, ${l.quadro} por turno menor que o mínimo`:''}). ${l.leitura}`).join('\n')+`\n\nColaboradores mais remanejados: `+pl.slice(0,5).map(p=>`${nomeC(p.f)} (${p.A+p.F})`).join(', ')+'.';
   return `<div class="head"><div><h1>Remanejamentos e cobertura ${perDe()}</h1></div>
   <div class="ctl">${perNav()}<button class="btn ghost" data-act="copiar">Copiar resumo</button><button class="btn" data-act="zaprel">Enviar por WhatsApp</button></div></div>
   <div class="kpis"><div class="kpi"><b>${mv.length}</b><span>Remanejamentos</span></div><div class="kpi"><b>${mv.filter(e=>e.cat==='folga').length}</b><span>Por folga regular</span></div><div class="kpi"><b>${mv.filter(e=>e.cat==='aus').length}</b><span>Por falta, atestado ou férias</span></div><div class="kpi${gp.length?' bad':''}"><b>${gp.length}</b><span>Turnos descobertos</span></div><div class="kpi"><b>${S.ajustes.filter(a=>a.lojaId===S.loja&&perMeses().includes(a.mes)&&['he','dobra'].includes(a.tipo)).length}</b><span>Horas extras</span></div></div>
-  ${(()=>{const ds=perDays(),q=ss.flatMap(s=>quebras(s,ds.map(d=>day(s,d)),day(s,addD(ds[0],-1))).map(x=>({...x,s})));return q.length?`<div class="alert"><b>Descanso menor que ${LIM.inter}h entre jornadas (${q.length}):</b> ${q.slice(0,8).map(x=>`${esc(x.f.nome)} (${esc(x.s.nome)}) em ${brs(x.d)}, ${fmtMin(x.m)}`).join('; ')}${q.length>8?` e mais ${q.length-8}`:''}.</div>`:''})()}
+  ${(()=>{const ds=perDays(),q=ss.flatMap(s=>quebras(s,ds.map(d=>day(s,d)),day(s,addD(ds[0],-1))).map(x=>({...x,s})));return q.length?`<div class="alert"><b>Descanso menor que ${LIM.inter}h entre jornadas (${q.length}):</b> ${q.slice(0,8).map(x=>`${esc(nomeC(x.f))} (${esc(x.s.nome)}) em ${brs(x.d)}, ${fmtMin(x.m)}`).join('; ')}${q.length>8?` e mais ${q.length-8}`:''}.</div>`:''})()}
   <h2>Por setor</h2><div class="scroll" style="margin:10px 0 32px"><table class="stack"><thead><tr><th>Setor</th><th class="num">Quadro</th><th class="num">Remanejamentos</th><th class="num">Por folga</th><th class="num">Por ausência</th><th class="num">Turnos descobertos</th><th>Leitura</th></tr></thead><tbody>
   ${linhas.map(l=>`<tr><td data-l="Setor"><b>${esc(l.s.nome)}</b></td><td class="num" data-l="Quadro">${ativos(l.s.id).length}/${l.s.quadro}</td><td class="num" data-l="Remanejamentos">${l.m.length}</td><td class="num" data-l="Por folga">${l.folga}</td><td class="num" data-l="Por ausência">${l.aus}</td><td class="num" data-l="Turnos descobertos">${l.g.length?`<span class="tag t-bad">${l.g.length}</span>`:'0'}</td><td data-l="Leitura"${l.g.length?' style="color:var(--red);font-weight:600"':''}>${esc(l.leitura)}</td></tr>`).join('')}
   </tbody></table></div>
   <div class="events"><section><h2>Colaboradores remanejados</h2><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Colaborador</th><th>Setor</th><th class="num">Para abertura</th><th class="num">Para fechamento</th><th class="num">Total</th></tr></thead><tbody>
-  ${pl.map(p=>`<tr><td data-l="Colaborador"><b>${esc(p.f.nome)}</b></td><td data-l="Setor">${esc(p.s.nome)}</td><td class="num" data-l="Para abertura">${p.A}</td><td class="num" data-l="Para fechamento">${p.F}</td><td class="num" data-l="Total"><b>${p.A+p.F}</b></td></tr>`).join('')||'<tr><td colspan="5" class="mut">Ninguém remanejado neste período.</td></tr>'}</tbody></table></div></section>
+  ${pl.map(p=>`<tr><td data-l="Colaborador"><b>${esc(nomeC(p.f))}</b></td><td data-l="Setor">${esc(p.s.nome)}</td><td class="num" data-l="Para abertura">${p.A}</td><td class="num" data-l="Para fechamento">${p.F}</td><td class="num" data-l="Total"><b>${p.A+p.F}</b></td></tr>`).join('')||'<tr><td colspan="5" class="mut">Ninguém remanejado neste período.</td></tr>'}</tbody></table></div></section>
   <section><h2>Dia a dia</h2><ul class="list">${st.ev.sort((a,b)=>a.d-b.d).map(e=>`<li><span>${DOW[e.d.getDay()]} ${brs(e.d)}</span><span><b>${esc(e.s.nome)}</b> · ${esc(e.txt)} <span class="tag ${e.kind==='gap'?'t-bad':'t-mut'}">${e.kind==='gap'?'Descoberto':CAT[e.cat]}</span></span></li>`).join('')||'<li>Nada neste período.</li>'}</ul></section></div>`;
 };
 V.experiencia=()=>{
   const m0=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
-  const R=UI.rx=UI.rx||{ini:key(m0),fim:key(new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0)),loja:'',f:'per'};
-  const I=parse(R.ini),F=parse(R.fim),vl=visLojas();ljRel(R);const todas=R.loja==='all',lids=todas?vl.map(l=>l.id):[R.loja];
+  const R=UI.rx=UI.rx||{ini:key(m0),fim:key(new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0)),loja:'',f:'per',v:'res'};
+  const I=parse(R.ini),F=parse(R.fim),vl=visLojas();ljRel(R);const det=R.v==='det';const todas=R.loja==='all',lids=todas?vl.map(l=>l.id):[R.loja];
   const all=S.func.filter(f=>lids.includes(f.lojaId)&&f.exp&&f.adm).map(f=>({f,a:parse(f.adm),sd:expSaida(f),e:f.status==='ativo'?expInfo(f):null})).sort((x,y)=>x.a-y.a||(x.f.nome<y.f.nome?-1:1));
   const em=(x,d0,d1)=>x.a<=d1&&(!x.sd||x.sd.d>=d0),saiu=(x,d0,d1)=>x.sd&&x.sd.d>=d0&&x.sd.d<=d1;
   const L={per:all.filter(x=>em(x,I,F)),ent:all.filter(x=>x.a>=I&&x.a<=F),sai:all.filter(x=>saiu(x,I,F)),fim:all.filter(x=>x.a<=F&&(!x.sd||x.sd.d>F))};
@@ -773,6 +787,7 @@ V.experiencia=()=>{
   <div class="pimp noprint"><b>Período</b>${atalho.map(([k,l])=>`<button class="btn ghost sm" data-act="rxper" data-v="${k}">${l}</button>`).join('')}<span class="pform"><label>De<input type="date" id="rxini" value="${R.ini}"></label><label>Até<input type="date" id="rxfim" value="${R.fim}"></label><button class="btn ghost sm" data-act="rxaplicar">Aplicar</button></span></div>
   ${vl.length>1?`<div class="pimp noprint ljbar"><label>Loja${selLj('rxloja',R.loja,true)}</label></div>`:''}`+(!R.loja?semLoja():`
   <p class="rxtit"><b>${todas?'Todas as lojas':esc(lojaNome(R.loja))}</b> · ${br(R.ini)} a ${br(R.fim)} · emitido em ${br(TK)}</p>
+  <div class="ctl noprint" role="group" aria-label="Formato do relatório" style="margin:0 0 12px">${[['res','Resumido'],['det','Detalhado']].map(([k,l])=>`<button class="seg${(det?'det':'res')===k?' on':''}" data-act="rxv" data-v="${k}" aria-pressed="${(det?'det':'res')===k}">${l}</button>`).join('')}</div>`+(!det?rxCurto(L,todas):`
   <div class="kpis"><div class="kpi"><b>${L.per.length}</b><span>Estiveram em experiência no período</span></div><div class="kpi"><b>${L.ent.length}</b><span>Entraram (admitidos)</span></div><div class="kpi"><b>${L.sai.length}</b><span>Saíram: ${nt('efet')} efetivados, ${nt('nao')} não renovados, ${nt('desl')} desligados</span></div><div class="kpi"><b>${L.fim.length}</b><span>Em experiência em ${br(R.fim)}</span></div></div>
   <section><h2>Mês a mês</h2><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Mês</th><th class="num">No início</th><th class="num">Entraram</th><th class="num">Efetivados</th><th class="num">Não renovados</th><th class="num">Desligados</th><th class="num">No fim</th></tr></thead><tbody>
   ${meses.map(m=>`<tr><td data-l="Mês"><b>${MES[m.a.getMonth()].replace(/^./,c=>c.toUpperCase())} ${m.a.getFullYear()}</b>${m.a.getDate()>1||m.b.getDate()!==new Date(m.b.getFullYear(),m.b.getMonth()+1,0).getDate()?` <span class="mut" style="font-size:13px">${brs(m.a)} a ${brs(m.b)}</span>`:''}</td><td class="num" data-l="No início">${m.ini}</td><td class="num" data-l="Entraram">${m.ent}</td><td class="num" data-l="Efetivados">${m.ef}</td><td class="num" data-l="Não renovados">${m.nao}</td><td class="num" data-l="Desligados">${m.des}</td><td class="num" data-l="No fim"><b>${m.fim}</b></td></tr>`).join('')}</tbody></table></div></section>
@@ -780,13 +795,25 @@ V.experiencia=()=>{
   <p class="rxtit only-print"><b>${tabs.find(t=>t[0]===R.f)[1]}</b></p>
   <div class="scroll"><table class="stack"><thead><tr><th>Nome</th>${todas?'<th>Loja</th>':''}<th>Setor</th><th>Admissão</th><th>30 dias</th><th>60 dias</th><th>90 dias</th><th>Situação</th></tr></thead><tbody>
   ${rows.map(x=>`<tr><td data-l="Nome"><b>${esc(x.f.nome)}</b>${x.f.mat?`<br><span class="mut" style="font-size:13px">mat. ${esc(x.f.mat)}</span>`:''}</td>${todas?`<td data-l="Loja">${esc(lnome(x.f.lojaId))}</td>`:''}<td data-l="Setor">${esc((setor(x.f.setorId)||{}).nome||'')}</td><td data-l="Admissão" class="nw">${br(x.a)}</td><td data-l="30 dias">${st(30)(x)}</td><td data-l="60 dias">${st(60)(x)}</td><td data-l="90 dias">${st(90)(x)}</td><td data-l="Situação">${sit(x)}${x.e&&!x.sd&&pode('exp')&&(expAvisa(x.e)||x.e.dias<0)?` <button class="link noprint" data-act="expdlg" data-id="${x.f.id}">Decidir</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${todas?8:7}" class="mut">Ninguém nesta lista no período.</td></tr>`}</tbody></table></div></section>
-  `);
+  `));
 };
+// Resumo: os vencimentos do período por etapa (30, 60 e 90 dias), como na mensagem do WhatsApp.
+// Período que inclui hoje traz também os sem decisão já vencidos e os que vencem no prazo do aviso.
+function rxVenc(lids){const R=UI.rx,I=parse(R.ini),F=parse(R.fim),hj=TODAY>=I&&TODAY<=F,xs=[];
+  for(const f of S.func){if(!lids.includes(f.lojaId)||!f.exp||!f.adm)continue;const e=f.status==='ativo'?expInfo(f):null,sd=expSaida(f);
+    for(const p of EXP_P){const v=f.exp['d'+p],d=expVenc(f,p),pen=!!e&&e.dec==='pendente'&&e.etapa===p,dec=['renovado','efetivado','nao'].includes(v);
+      if(!pen&&!dec||sd&&sd.tipo==='desl'&&sd.d<d&&!dec)continue;
+      if(d>=I&&d<=F||pen&&hj&&e.dias<=LIM.exp)xs.push({f,p,d,e,pen,atr:pen&&e.dias<0,st:pen?'':v==='nao'?'não renovado':v})}}
+  return EXP_P.map(p=>[p,xs.filter(x=>x.p===p).sort((a,b)=>a.d-b.d||a.f.nome.localeCompare(b.f.nome,'pt-BR'))]).filter(g=>g[1].length)}
+const rxTot=L=>`Em experiência: ${L.fim.length} · Entraram: ${L.ent.length} · Saíram: ${L.sai.length}`;
+const rxLj=f=>lojaDe(f).nome.replace(/^Loja/,'loja');
+function rxCurto(L,todas){const g=rxVenc(todas?visLojas().map(l=>l.id):[UI.rx.loja]);
+  return `<section class="rxc"><p class="rxn">${rxTot(L)}</p>${g.map(([p,xs])=>`<h2>${p} dias</h2><ul>${xs.map(x=>`<li><b>${esc(nomeMsg(nomeC(x.f)))}</b><span class="nw">${brs(x.d)}</span>${todas?`<span class="mut">(${esc(rxLj(x.f))})</span>`:''}${x.atr?'<span class="tag t-bad">vencido</span>':x.st?`<span class="tag ${x.st==='não renovado'?'t-bad':'t-ok'}">${x.st}</span>`:''}${x.pen&&pode('exp')&&(expAvisa(x.e)||x.atr)?`<button class="link noprint" data-act="expdlg" data-id="${x.f.id}">Decidir</button>`:''}</li>`).join('')}</ul>`).join('')||'<p class="mut">Nenhum vencimento no período.</p>'}</section>`}
 function rxResumo(){const R=UI.rx,rl=R.loja,I=parse(R.ini),F=parse(R.fim),vl=visLojas(),todas=rl==='all'&&vl.length>1,lids=todas?vl.map(l=>l.id):[rl];
   const all=S.func.filter(f=>lids.includes(f.lojaId)&&f.exp&&f.adm).map(f=>({f,a:parse(f.adm),sd:expSaida(f)}));
-  const per=all.filter(x=>x.a<=F&&(!x.sd||x.sd.d>=I)),ent=all.filter(x=>x.a>=I&&x.a<=F),sai=all.filter(x=>x.sd&&x.sd.d>=I&&x.sd.d<=F),fim=all.filter(x=>x.a<=F&&(!x.sd||x.sd.d>F));
-  const nm=xs=>xs.map(x=>x.f.nome).join(', ')||'ninguém';
-  return `Kostta RH · Relatório de experiência\n${todas?'Todas as lojas':lojaNome(rl)} · ${br(R.ini)} a ${br(R.fim)}\n\nEstiveram em experiência: ${per.length}\nEntraram: ${ent.length} (${nm(ent)})\nSaíram: ${sai.length}${sai.length?' ('+sai.map(x=>x.f.nome+': '+(x.sd.tipo==='efet'?'efetivado':x.sd.tipo==='nao'?'não renovado':'desligado')).join(', ')+')':''}\nEm experiência em ${br(R.fim)}: ${fim.length} (${nm(fim)})`}
+  const ent=all.filter(x=>x.a>=I&&x.a<=F),sai=all.filter(x=>x.sd&&x.sd.d>=I&&x.sd.d<=F),fim=all.filter(x=>x.a<=F&&(!x.sd||x.sd.d>F));
+  const g=rxVenc(lids);
+  return `Vencimentos de experiência · ${todas?'todas as lojas':lojaNome(rl)} · ${br(R.ini)} a ${br(R.fim)}\n\n${g.map(([p,xs])=>`${p} dias:\n`+xs.map(x=>`* ${nomeMsg(nomeC(x.f))} ${brs(x.d)} (${rxLj(x.f)})${x.atr?' - vencido':x.st?' - '+x.st:''}`).join('\n')).join('\n\n')||'Nenhum vencimento no período.'}\n\n${rxTot({fim,ent,sai})}`}
 const ORD_F={nome:(a,b)=>a.nome.localeCompare(b.nome,'pt-BR'),admr:(a,b)=>(b.adm||'').localeCompare(a.adm||'')||a.nome.localeCompare(b.nome,'pt-BR'),adma:(a,b)=>(a.adm||'').localeCompare(b.adm||'')||a.nome.localeCompare(b.nome,'pt-BR')};
 V.funcionarios=()=>{
   const q=UI.busca.toLowerCase();
@@ -857,8 +884,8 @@ V.lojas=()=>`<div class="head"><div><h1>Lojas da rede</h1></div><div class="ctl"
 function calMes(fs){
   const m=UI.mes,first=new Date(m.getFullYear(),m.getMonth(),1),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),off=(first.getDay()+6)%7;
   const ev={};const put=(k,h)=>{(ev[k]=ev[k]||[]).push(h)};
-  fs.forEach(x=>put(x.data,`<span class="ev ${x.tipo==='Evento da loja'?'e-ev':x.fechada?'e-fc':'e-fe'}">${esc(x.nome)}</span>`));
-  if(pode('exp'))expLista().forEach(([f,e])=>{if(e.dec==='pendente')put(key(e.venc),`<span class="ev e-ex">Experiência ${esc(f.nome)}</span>`)});
+  fs.forEach(x=>put(x.data,`<span class="ev ${x.tipo==='Evento da loja'?'e-ev':x.fechada?'e-fc':'e-fe'}">${esc(sil(x.nome,7))}</span>`));
+  if(pode('exp'))expLista().forEach(([f,e])=>{if(e.dec==='pendente')put(key(e.venc),`<span class="ev e-ex">${sil('Experiência',7)} ${esc(sil(nomeC(f),7))}</span>`)});
   let c='';for(let i=0;i<off;i++)c+='<div class="o"></div>';
   for(let d=1;d<=n;d++){const dt=new Date(m.getFullYear(),m.getMonth(),d),k=key(dt);c+=`<div class="${k===TK?'hj':''}${dt.getDay()===0?' dom':''}"><b>${d}</b>${(ev[k]||[]).join('')}</div>`}
   return `<div style="margin-top:8px">${mesNav()}</div>
@@ -959,7 +986,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.63',data:'28/12/2026',base:'Protótipo v59',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.64',data:'28/12/2026',base:'Protótipo v60',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 // Datas do último arquivo .json baixado e do último carregado
 const dhF=t=>{const d=new Date(t);return br(d)+' às '+pad(d.getHours())+':'+pad(d.getMinutes())};
 function copiaInfo(){const c=S.copia||{},l=(n,x,ex)=>`<div><dt>${n}</dt><dd>${x?`<b>${dhF(x.t)}</b>${x.u?`<small>${esc(x.u)}</small>`:''}${ex||''}`:'<span class="mut">Sem registro</span>'}</dd></div>`;
@@ -991,7 +1018,7 @@ function dlgCell(fid,k){
     if(o&&dlg.querySelector('#mvf')?.checked){const ko=fid+'|'+key(o);S.occ[ko]=f.tSem;extra=` e passou a trabalhar em ${br(o)} (${TURNO[f.tSem].toLowerCase()})`}
     if(hv)log(`Horário especial para ${f.nome} em ${br(d)}: ${typeof hv==='object'?fmtH(hv.h):HOR(hv).nome}`);
     log(v==='auto'?`Voltou ${f.nome} à regra em ${br(d)}`:['FS','FC'].includes(v)?`Moveu a ${LBL[v].toLowerCase()} de ${f.nome} para ${br(d)}${extra}`:`Lançou ${LBL[v].toLowerCase()} para ${f.nome} em ${br(d)}`);
-    {const st=setor(f.setorId),rs=[-1,0,1,2].map(i=>day(st,addD(d,i))),q=quebras(st,rs.slice(1),rs[0]).filter(x=>x.f===f);if(q.length)setTimeout(()=>toast(`Atenção: ${f.nome} fica com ${fmtMin(q[0].m)} de descanso antes de ${brs(q[0].d)}, menos que ${LIM.inter}h.`),50)}
+    {const st=setor(f.setorId),rs=[-1,0,1,2].map(i=>day(st,addD(d,i))),q=quebras(st,rs.slice(1),rs[0]).filter(x=>x.f===f);if(q.length)setTimeout(()=>toast(`Atenção: ${nomeC(f)} fica com ${fmtMin(q[0].m)} de descanso antes de ${brs(q[0].d)}, menos que ${LIM.inter}h.`),50)}
     return true};
 }
 const selHor=(idn,sid,v,w)=>{const st=setor(sid),ts=st?['A','I','F'].filter(t=>st.hor&&st.hor[t]):[];const hs=horL().filter(h=>ts.includes(h.turno)&&!(w==='dom'&&h.semDom));
@@ -1302,7 +1329,7 @@ function tela(r){return LJ_T[r]&&!S.loja?(r==='painel'?testbar()+avisoDiv():r===
 function ljBarra(r){if(!LJ_T[r]&&!LJ_REDE.includes(r)||visLojas().length<2)return;const d=document.createElement('div');d.className='pimp noprint ljbar';d.innerHTML=`<label>Loja${selLj('flj',S.loja,false,LJ_REDE.includes(r)?'Todas as lojas':'')}</label>`;const h=main.querySelector('.head');if(h)h.after(d);else main.prepend(d)}
 function faixaExp(top){
   const n=top.length,ls=visLojas().filter(l=>top.some(([f])=>f.lojaId===l.id)),v=ls.length>1;
-  return `<div class="cta ${top[0][2].n>=3?'crit':top[0][2].n===2?'urg':''}"><span><b>${n} ${n>1?'experiências pedem':'experiência pede'} decisão:</b> ${top.slice(0,6).map(([f,e,u])=>`${esc(f.nome)} (${S.loja?'':esc(lojaDe(f).nome)+', '}${u.txt.toLowerCase()})`).join(', ')}${n>6?` e mais ${n-6}`:''}.</span>${n===1?`<button class="btn sm" data-act="expdlg" data-id="${top[0][0].id}">Decidir agora</button>`:`<span class="ctl">${ls.map(l=>`<button class="btn sm" data-act="explj" data-id="${l.id}">${v?'Decidir '+esc(l.nome):'Decidir agora'}</button>`).join('')}</span>`}</div>`}
+  return `<div class="cta ${top[0][2].n>=3?'crit':top[0][2].n===2?'urg':''}"><span><b>${n} ${n>1?'experiências pedem':'experiência pede'} decisão:</b> ${top.slice(0,6).map(([f,e,u])=>`${esc(nomeC(f))} (${S.loja?'':esc(lojaDe(f).nome)+', '}${u.txt.toLowerCase()})`).join(', ')}${n>6?` e mais ${n-6}`:''}.</span>${n===1?`<button class="btn sm" data-act="expdlg" data-id="${top[0][0].id}">Decidir agora</button>`:`<span class="ctl">${ls.map(l=>`<button class="btn sm" data-act="explj" data-id="${l.id}">${v?'Decidir '+esc(l.nome):'Decidir agora'}</button>`).join('')}</span>`}</div>`}
 function render(){
   let h=location.hash.slice(1);if(h==='impressao')h='entrega';const r=ROUTES.includes(h)?h:'painel';
   if(UI.setor&&!setor(UI.setor))UI.setor='';
@@ -1332,7 +1359,7 @@ window.addEventListener('hashchange',()=>{if(APL){APL=null;aplBar()}if(location.
 // Com ajustes não salvos, a volta para a Escala do mês reabre a loja em que se estava ajustando.
 $('.top').addEventListener('click',e=>{const x=e.target.closest('a[href^="#"]');if(!x||e.ctrlKey||e.metaKey||e.shiftKey)return;const h=x.getAttribute('href'),mesma=h===location.hash;
   if(!DIRTY)UI.ljD='';else if(location.hash==='#escala'&&S.loja)UI.ljD=S.loja;
-  S.loja=DIRTY&&h==='#escala'&&UI.ljD||'';UI.setor='';UI.fsetor='';UI.colab='';if(UI.rx)UI.rx.loja='';if(UI.hp)Object.assign(UI.hp,{loja:'',setor:'',colab:''});
+  S.loja=DIRTY&&h==='#escala'&&UI.ljD||'';UI.setor='';UI.fsetor='';UI.colab='';if(UI.rx){UI.rx.loja='';UI.rx.v='res'}if(UI.hp)Object.assign(UI.hp,{loja:'',setor:'',colab:''});
   if(mesma){UI.voltaDiv=null;render()}});
 $('#selPerfil').addEventListener('change',e=>{UI.perfil=e.target.value;render();toast(PERF[UI.perfil].msg)});
 if(NV){const lb=$('#selPerfil').closest('label');lb.outerHTML=`<span class="nv-user">${esc(NV.acesso.nome||NV.acesso.email)} · ${(NIV.find(n=>n[0]===NV.acesso.nivel)||[0,PERF[UI.perfil].nome])[1]}${NV.acesso.nivel!=='rh'&&visLojas().length===1?' ('+esc(visLojas()[0].nome)+')':''} <button class="link" id="nvSair">Sair</button></span>`;$('#nvSair').addEventListener('click',()=>nuvem.sair())}
@@ -1395,6 +1422,7 @@ document.addEventListener('click',e=>{
   else if(a==='modo'){UI.modo=b.dataset.v;render()}
   else if(a==='rxper'){const v=b.dataset.v,y=TODAY.getFullYear(),m=TODAY.getMonth(),r={mes:[new Date(y,m,1),new Date(y,m+1,0)],ant:[new Date(y,m-1,1),new Date(y,m,0)],tri:[new Date(y,m-2,1),new Date(y,m+1,0)],ano:[new Date(y,0,1),new Date(y,11,31)],anoant:[new Date(y-1,0,1),new Date(y-1,11,31)]}[v];if(r){UI.rx.ini=key(r[0]);UI.rx.fim=key(r[1]);render()}}
   else if(a==='rxaplicar'){let i=$('#rxini').value,f=$('#rxfim').value;if(!i||!f){toast('Escolha as duas datas.');return}if(f<i)[i,f]=[f,i];UI.rx.ini=i;UI.rx.fim=f;render()}
+  else if(a==='rxv'){UI.rx.v=b.dataset.v;render()}
   else if(a==='rxf'){UI.rx.f=b.dataset.v;render()}
   else if(a==='hxmes'){const d=parse(UI.hx.mes);UI.hx.mes=key(new Date(d.getFullYear(),d.getMonth()+(+b.dataset.v),1));render()}
   else if(a==='hpper'){const v=b.dataset.v,y=TODAY.getFullYear(),m=TODAY.getMonth(),r={mes:[new Date(y,m,1),new Date(y,m+1,0)],ant:[new Date(y,m-1,1),new Date(y,m,0)],tri:[new Date(y,m-2,1),new Date(y,m+1,0)],ano:[new Date(y,0,1),new Date(y,11,31)],anoant:[new Date(y-1,0,1),new Date(y-1,11,31)]}[v];if(r){UI.hp.ini=key(r[0]);UI.hp.fim=key(r[1]);render()}}
