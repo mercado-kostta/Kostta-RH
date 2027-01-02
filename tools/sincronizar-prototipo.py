@@ -60,7 +60,7 @@ troca("onOk=()=>{const nome=val('nome'),nivel=val('nv');if(!nome)return 'Informe
       "onOk=()=>{const nome=val('nome'),nivel=val('nv');if(!nome)return 'Informe o nome.';if(NV&&!/^\\S+@\\S+\\.\\S+$/.test(val('em')))return 'Informe um e-mail válido.';")
 
 # 6c. Escala publicada e divergências vão para a nuvem.
-troca("const NUV={bk:BKL,pub:", "const NUV=NV?{bk:nuvem.backup,pub:nuvem.publicar,divs:nuvem.divergencias,divNova:nuvem.novaDivergencia,divResolver:nuvem.resolverDivergencia}:{bk:BKL,pub:")
+troca("const NUV={anx:ANXL,bk:BKL,pub:", "const NUV=NV?{anx:nuvem.anexos,bk:nuvem.backup,pub:nuvem.publicar,divs:nuvem.divergencias,divNova:nuvem.novaDivergencia,divResolver:nuvem.resolverDivergencia}:{anx:ANXL,bk:BKL,pub:")
 
 # 7. Sobre: versão do app (package.json) e de qual protótipo vieram as telas.
 import json
