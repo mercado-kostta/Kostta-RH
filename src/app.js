@@ -40,6 +40,8 @@ function seedCand(){
     c('PAULO HENRIQUE LIMA','l3s1','A','Entrevista gestor','Indicação',true,[{data:'2026-11-28',tipo:'Entrevista RH',quem:'Fábio',nota:4,parecer:'Dois anos em açougue de supermercado. Disponível para abertura e domingos.',res:'Segue para o gestor'}],'2026-11-25'),
     c('JOANA PEREIRA','l3s2','F','Aprovado','Site de vagas',true,[{data:'2026-11-24',tipo:'Entrevista RH',quem:'Fábio',nota:4,parecer:'Experiência como operadora de caixa. Mora perto da loja.',res:'Segue para o gestor'},{data:'2026-11-27',tipo:'Entrevista gestor',quem:'Gerência Loja 03',nota:5,parecer:'Boa postura com cliente, aceita fechamento.',res:'Aprovada'}],'2026-11-20'),
     c('BEATRIZ ALVES','l3s0','I','Entrevista RH','Currículo na loja',false,[{data:'2026-12-08',tipo:'Entrevista RH',quem:'Fábio',nota:0,parecer:'',res:'Agendada'}],'2026-12-02'),
+    {...c('RENATA SOUZA','l3s2','A','Em teste','Indicação',true,[{data:'2026-12-04',tipo:'Entrevista gestor',quem:'Gerência Loja 03',nota:4,parecer:'',res:'Aprovado'}],'2026-12-01'),teste:{ini:'2026-12-07'}},
+    {...c('MARCOS VINICIUS DIAS','l3s0','F','Exame ASO','Site de vagas',true,[{data:'2026-12-01',tipo:'Entrevista gestor',quem:'Gerência Loja 03',nota:5,parecer:'',res:'Aprovado'}],'2026-11-27'),teste:{ini:'2026-12-03',res:'apto',em:'2026-12-08',obs:''},aso:{ag:'2026-12-11'}},
     c('LUCAS MOREIRA','l3s3','A','Triagem','Site de vagas',true,[],'2026-12-03'),
     c('CARLOS EDUARDO NUNES','l3s2','A','Reprovado','Indicação',false,[{data:'2026-11-18',tipo:'Entrevista RH',quem:'Fábio',nota:2,parecer:'Sem disponibilidade aos domingos.',res:'Reprovado'}],'2026-11-14')];
 }
@@ -94,13 +96,14 @@ const PERMS=[
  ['Avisos','exp_rel','Ver o relatório de experiência','pc',['dir']],
  ['Horas extras','hx','Lançar horas extras, ver o salário base e gerar recibos','pc',[]],
  ['Horas extras','hx_rel','Ver o relatório de horas pagas','pc',['dir']],
+ ['Advertências','adv_ver','Ver as advertências e o histórico dos colaboradores','pc',['dir','ger']],
  ['Divergências','div_ver','Ver as divergências sinalizadas','pc',['dir','ger']],
  ['Divergências','div_res','Responder e resolver divergências','pc',[]],
  ['Celular','cel_div','Sinalizar divergência na escala pelo celular','cel',['enc','col']]];
 const PNIV={pc:['dir','ger'],cel:['enc','col']};
 const PDEP={escala_aj:'painel',imprimir:'painel',finalizar:'painel',rel:'painel',exp:'painel',cad_ed:'cad_ver',cand_ed:'cand_ver',div_res:'div_ver'};
 const permNorm=x=>{const o={};for(const n of ['dir','ger','enc','col']){const v=(x&&x[n])||{};o[n]={};for(const [,k,,tp,def] of PERMS)if(PNIV[tp].includes(n))o[n][k]=typeof v[k]==='boolean'?v[k]:def.includes(n)}return o};
-const norm=()=>{S.perm=permNorm(S.perm);if(!S.cand){S.cand=seedCand();seedExp(S)}S.contatos=S.contatos||{dir:{nome:'Diretoria',zap:''}};S.contatos.rh=S.contatos.rh||{nome:'RH Kostta',zap:''};S.div=S.div||[];S.lojas.forEach(l=>{l.ger=l.ger||{nome:'Gerência '+l.nome,zap:''}});S.he=S.he||{};S.hx=S.hx||[];S.dg=S.dg||[];S.hdia=S.hdia||{};S.aj=S.aj||{};S.ajustes=S.ajustes||[];S.versoes=S.versoes||[];migrarHorarios();if(!S.org){S.org=[];S.lojas.forEach(l=>orgPadrao(l.id))}if(!S.evSeed){S.evSeed=1;if(S.lojas.some(l=>l.id==='l3'))S.fer.push({id:uid(),data:'2026-12-14',nome:'Inventário anual',tipo:'Evento da loja',lojas:'l3',fechada:false,hor:{A:'',I:'',F:''},obs:'Contagem após o fechamento; reforço no fechamento'})}S.usuarios=(S.usuarios||[]).map(u=>u.nivel==='op'?{...u,nivel:'ger'}:u);if(S.perm)delete S.perm.op;if(!S.usuarios.length)S.usuarios=[{id:'u1',nome:'Fábio',email:'rh@kostta.example',nivel:'rh',lojas:'all'},{id:'u2',nome:'Diretoria Kostta',email:'diretoria@kostta.example',nivel:'dir',lojas:'all'},...S.lojas.map((l,i)=>({id:'u'+(3+i),nome:'Gerência '+l.nome,email:'gerencia'+(l.cod||i)+'@kostta.example',nivel:'ger',lojas:l.id}))];expMigrar()};norm();
+const norm=()=>{S.perm=permNorm(S.perm);if(!S.cand){S.cand=seedCand();seedExp(S)}S.contatos=S.contatos||{dir:{nome:'Diretoria',zap:''}};S.contatos.rh=S.contatos.rh||{nome:'RH Kostta',zap:''};S.div=S.div||[];S.lojas.forEach(l=>{l.ger=l.ger||{nome:'Gerência '+l.nome,zap:''}});S.he=S.he||{};S.hx=S.hx||[];S.dg=S.dg||[];S.adv=S.adv||[];S.advMot=S.advMot||['Atrasos injustificados'];S.hdia=S.hdia||{};S.aj=S.aj||{};S.ajustes=S.ajustes||[];S.versoes=S.versoes||[];migrarHorarios();if(!S.org){S.org=[];S.lojas.forEach(l=>orgPadrao(l.id))}if(!S.evSeed){S.evSeed=1;if(S.lojas.some(l=>l.id==='l3'))S.fer.push({id:uid(),data:'2026-12-14',nome:'Inventário anual',tipo:'Evento da loja',lojas:'l3',fechada:false,hor:{A:'',I:'',F:''},obs:'Contagem após o fechamento; reforço no fechamento'})}S.usuarios=(S.usuarios||[]).map(u=>u.nivel==='op'?{...u,nivel:'ger'}:u);if(S.perm)delete S.perm.op;if(!S.usuarios.length)S.usuarios=[{id:'u1',nome:'Fábio',email:'rh@kostta.example',nivel:'rh',lojas:'all'},{id:'u2',nome:'Diretoria Kostta',email:'diretoria@kostta.example',nivel:'dir',lojas:'all'},...S.lojas.map((l,i)=>({id:'u'+(3+i),nome:'Gerência '+l.nome,email:'gerencia'+(l.cod||i)+'@kostta.example',nivel:'ger',lojas:l.id}))];expMigrar()};norm();
 let VER=0;
 const UI={ori:(()=>{try{return localStorage.getItem('kostta-rh-ori')||'auto'}catch(e){return 'auto'}})(),lay:(()=>{try{return localStorage.getItem('kostta-rh-lay')||'folha'}catch(e){return 'folha'}})(),modo:'setor',colab:'',perfil:'editor',mes:new Date(TODAY.getFullYear(),TODAY.getMonth(),1),setor:'',dia:TK,busca:'',fsetor:''};
 function TUR(id){return (S.turnos||[]).find(t=>t.id===id)}
@@ -142,8 +145,9 @@ const isRO=()=>MQ.matches||!pode('escala_aj');
 /* ação -> permissão que ela exige (o que não está aqui é só da Gerência de RH) */
 const ACT_P={cell:'escala_aj',gap:'escala_aj',apsug:'escala_aj',todas:'escala_aj',desfazer:'escala_aj',desfazertudo:'escala_aj',voltar:'escala_aj',descartar:'escala_aj',salvar:'escala_aj',quadro:'escala_aj',apfix:'escala_aj',
   finalizar:'finalizar',publicar:'finalizar',verimp:'imprimir',zaprel:'rel',expdec:'exp',expdlg:'exp',divres:'div_res',hxlancar:'hx',hxdel:'hx',hxrec:'hx',recprint:'hx',dglanc:'hx',dgdel:'hx',dgrec:'hx',
-  cand:'cand_ed',addent:'cand_ed',admitir:'cad_ed',func:'cad_ed',desl:'cad_ed',reat:'cad_ed',setor:'cad_ed',org:'cad_ed',delorg:'cad_ed',orgpadrao:'cad_ed'};
-const ROUTE_P={painel:'painel',escala:'painel',entrega:'imprimir',relatorio:'rel',divergencias:'div_ver',experiencia:'exp_rel',horasextras:'hx',horaspagas:'hx_rel',candidatos:'cand_ver',funcionarios:'cad_ver',quarentena:'cad_ver',lojas:'cad_ver',setores:'cad_ver',horarios:'cad_ver',organograma:'cad_ver',feriados:'cad_ver',perfis:'tudo',backup:'tudo'};
+  advgerar:'tudo',advanx:'tudo',advdel:'tudo',advmotdel:'tudo',
+  cand:'cand_ed',addent:'cand_ed',cteste:'cand_ed',capto:'cand_ed',cnapto:'cand_ed',casoag:'cand_ed',casolib:'cand_ed',casodes:'cand_ed',admitir:'cad_ed',func:'cad_ed',desl:'cad_ed',reat:'cad_ed',setor:'cad_ed',org:'cad_ed',delorg:'cad_ed',orgpadrao:'cad_ed'};
+const ROUTE_P={painel:'painel',escala:'painel',entrega:'imprimir',relatorio:'rel',divergencias:'div_ver',experiencia:'exp_rel',horasextras:'hx',horaspagas:'hx_rel',advertencias:'adv_ver',candidatos:'cand_ver',funcionarios:'cad_ver',quarentena:'cad_ver',lojas:'cad_ver',setores:'cad_ver',horarios:'cad_ver',organograma:'cad_ver',feriados:'cad_ver',perfis:'tudo',backup:'tudo'};
 const rOk=r=>pode(ROUTE_P[r]||'tudo');
 let DP='tudo'; // permissão do diálogo aberto (vale para o botão Salvar dele)
 const permDe=el=>el.dataset.edit||el.dataset.p||ACT_P[el.dataset.act]||'tudo';
@@ -611,7 +615,10 @@ const BKL=(()=>{const K='kostta-rh-backups',ler=()=>{try{return JSON.parse(local
     arquivo:async id=>{const x=ler().find(y=>y.id===id);return {formato:'kostta-rh-backup',versao:1,momento:x.momento,nome:x.nome,dados:x.dados}},
     importar:async f=>{if(!f.dados||!f.dados.S)throw new Error('Este arquivo não é um backup do Kostta RH.');const v=f.dados;por({id:uid(),momento:f.momento,tipo:'arquivo',nome:f.nome||'',por:QUEM(),tamanho:JSON.stringify(v).length,resumo:{lojas:v.S.lojas.length,colaboradores:v.S.func.filter(x=>x.status==='ativo').length,acessos:v.acessos.length,divergencias:v.divergencias.length},dados:v})},
     restaurar:async(id,ac)=>{const x=ler().find(y=>y.id===id);criar('antes','Antes de restaurar '+momF(x.momento));const us=S.usuarios,cp=S.copia;S=JSON.parse(JSON.stringify(x.dados.S));S.copia=cp;if(!ac)S.usuarios=us;S.hist.unshift(hE('Restaurou o backup de '+momF(x.momento)));persist()}}})();
-const NUV=NV?{bk:nuvem.backup,pub:nuvem.publicar,divs:nuvem.divergencias,divNova:nuvem.novaDivergencia,divResolver:nuvem.resolverDivergencia}:{bk:BKL,pub:(lid,mes,rows)=>Promise.resolve(rows.length),divs:()=>S.div,
+// Vias assinadas: no protótipo ficam neste navegador (IndexedDB)
+const anxDb=(modo,fn)=>new Promise((ok,ko)=>{const r=indexedDB.open('kostta-rh-anexos',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onerror=()=>ko(r.error);r.onsuccess=()=>{const q=fn(r.result.transaction('a',modo).objectStore('a'));q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}});
+const ANXL={guardar:(lid,aid,blob)=>{const c=lid+'/'+aid+'-'+uid();return anxDb('readwrite',o=>o.put(blob,c)).then(()=>c)},abrir:c=>anxDb('readonly',o=>o.get(c)).then(b=>{if(!b)throw new Error('O arquivo não está neste navegador.');return b})};
+const NUV=NV?{anx:nuvem.anexos,bk:nuvem.backup,pub:nuvem.publicar,divs:nuvem.divergencias,divNova:nuvem.novaDivergencia,divResolver:nuvem.resolverDivergencia}:{anx:ANXL,bk:BKL,pub:(lid,mes,rows)=>Promise.resolve(rows.length),divs:()=>S.div,
   divNova:d=>{S.div.unshift({...d,id:uid(),status:'aberta',criado_em:new Date().toISOString()});save();return Promise.resolve(true)},
   divResolver:(id,resp)=>{const x=S.div.find(v=>v.id===id);if(x){x.status='resolvida';x.resposta=resp;x.resolvido_em=new Date().toISOString();save()}return Promise.resolve(true)}};
 function publicacao(n){
@@ -651,34 +658,78 @@ function dlgDivNova(){
   onOk=()=>{const f=S.func.find(x=>x.id===val('fu')),d=val('dd'),t=val('tx');if(!f)return 'Escolha o colaborador.';if(!d)return 'Informe o dia.';if(!t)return 'Descreva a divergência.';
     NUV.divNova({loja_id:f.lojaId,setor_id:f.setorId,func_id:f.id,nome:f.nome,mes:d.slice(0,7),dia:d,texto:t,criado_por_nome:'RH'}).then(ok=>{render();if(!ok)toast('Não foi possível registrar. Tente de novo.')});log(`Registrou divergência de ${f.nome} (${br(d)})`);return true};
 }
-const ETAPAS=['Triagem','Entrevista RH','Entrevista gestor','Aprovado','Admitido','Reprovado'];
+const ETAPAS=['Triagem','Entrevista RH','Entrevista gestor','Aprovado','Em teste','Exame ASO','Admitido','Reprovado'];
+const etN=e=>ETAPAS.indexOf(e);
+// c.teste={ini,res:'apto'|'nao',em,obs,u}; a loja do teste é a própria loja do candidato. c.aso={ag,lib}
+function candSt(c){const t=c.teste||{},x=c.aso||{},d=k=>brs(parse(k));
+  if(c.etapa==='Aprovado')return ['t-warn','Aprovado · definir teste'];
+  if(c.etapa==='Em teste')return ['t-br',`Início de teste na ${lojaDe(c).nome}${t.ini?' · '+d(t.ini):''}`];
+  if(c.etapa==='Exame ASO')return x.lib?['t-ok','ASO liberado · '+d(x.lib)]:x.ag?[x.ag<TK?'t-urg':'t-I','ASO agendado · '+d(x.ag)]:['t-warn','Apto · agendar ASO'];
+  if(c.etapa==='Reprovado'&&t.res==='nao')return ['t-bad','Não apto no teste'];
+  return null}
+const candTag=c=>{const x=candSt(c);return x?`<span class="tag ${x[0]}">${esc(x[1])}</span>`:''};
+const setDe=lid=>S.setores.filter(s=>s.lojaId===lid);
+// Ao mudar de loja, mantém o setor de mesmo nome
+const setIgual=(lid,sid)=>{const n=(setor(sid)||{}).nome,xs=setDe(lid);return (xs.find(s=>s.id===sid)||xs.find(s=>n&&s.nome.trim().toLowerCase()===n.trim().toLowerCase())||xs[0]||{}).id||''};
+const logC=(c,m)=>{LJH=c.lojaId;log(m);LJH=''};
+const campTeste=(c,depois)=>{const ls=visLojas(),l=depois?'':ls.some(x=>x.id===c.lojaId)?c.lojaId:ls[0].id;
+  return `<label>Início de teste na loja${sel('tloj',[...(depois?[['','Definir depois']]:[]),...ls.map(x=>[x.id,x.nome])],l)}</label><label>Setor do teste${sel('tset',setDe(l||c.lojaId).map(s=>[s.id,s.nome]),c.setorId)}</label><label>Data de início<input type="date" id="tini" value="${TK}"></label>`};
+function iniTeste(c){const l=val('tloj'),d=val('tini');if(!l)return 'Escolha a loja do teste.';if(!d)return 'Informe a data de início do teste.';
+  c.lojaId=l;c.setorId=val('tset')||setIgual(l,c.setorId);c.teste={ini:d};delete c.aso;c.etapa='Em teste';logC(c,`Início de teste de ${c.nome} na ${lojaDe(c).nome} em ${br(d)}`);return ''}
+function candPasso(c){
+  const t=c.teste||{},x=c.aso||{},bt=(a,l,g)=>`<button class="btn sm${g?' ghost':''}" data-act="${a}" data-id="${c.id}">${l}</button>`;
+  const cx=(tit,h,bs)=>`<fieldset class="passo" data-edit="cand_ed"><legend>${tit}</legend><div class="fg">${h}</div><div class="ctl">${bs}</div></fieldset>`;
+  if(c.etapa==='Aprovado')return cx('Início de teste',campTeste(c),bt('cteste','Confirmar início de teste'));
+  if(c.etapa==='Em teste')return cx('Resultado do teste',`<label>Data do agendamento do ASO<input type="date" id="asod"></label><label>Observação do teste<input type="text" id="tobs"></label>`,bt('capto','Apto para o ASO')+bt('cnapto','Não apto',1));
+  if(c.etapa==='Exame ASO'&&!x.lib)return cx('Exame ASO',`<label>Data do agendamento<input type="date" id="asod" value="${x.ag||''}"></label>${x.ag?`<label>Data da liberação<input type="date" id="asol" value="${TK}"></label>`:''}`,bt('casoag',x.ag?'Alterar agendamento':'Salvar agendamento',!!x.ag)+(x.ag?bt('casolib','ASO liberado'):''));
+  return ''}
+const candHist=c=>{const t=c.teste,x=c.aso||{};return t?[[t.ini,'Início de teste na '+lojaDe(c).nome],t.res&&[t.em,t.res==='apto'?'Apto para o ASO':'Não apto no teste',t.obs],x.ag&&[x.ag,'ASO agendado'],x.lib&&[x.lib,'ASO liberado']].filter(Boolean):[]};
 V.candidatos=()=>{
-  const cs=S.cand.filter(c=>c.lojaId===S.loja),ss=setoresL();
-  const vagas=ss.map(s=>({s,n:s.quadro-ativos(s.id).length+expLista().filter(([f,e])=>f.setorId===s.id&&e.dec==='nao').length})).filter(v=>v.n>0);
-  const card=c=>{const ul=c.ent.at(-1);return `<button class="cc" data-act="cand" data-id="${c.id}"><b>${esc(c.nome)}</b><small>${esc(setor(c.setorId)?.nome||'')} · ${TURNO[c.turno]}${c.dom?' · domingos':''}</small><small>${ul?`${ul.tipo}: ${br(ul.data)}${ul.nota?` · nota ${ul.nota}`:''} · ${esc(ul.res)}`:'Sem entrevistas ainda'}</small></button>`};
-  return `<div class="head"><div><h1>Candidatos de ${esc(loja().nome)}</h1></div><div class="ctl"><button class="btn" data-act="cand" data-edit>Novo candidato</button></div></div>
-  <p style="margin:0 0 18px">${vagas.length?'<b>Vagas abertas:</b> '+vagas.map(v=>`${esc(v.s.nome)} ${v.n}`).join(' · ')+' <span class="mut">(quadro previsto menos cadastrados, mais experiências não renovadas)</span>':'<span class="mut">Nenhuma vaga aberta pelo quadro desta loja.</span>'}</p>
-  <div class="kan">${ETAPAS.slice(0,5).map(e=>{const xs=cs.filter(c=>c.etapa===e);return `<div class="col"><h3><span>${e}</span><span class="mut">${xs.length}</span></h3>${xs.map(card).join('')||'<p class="mut" style="font-size:14px">Ninguém nesta etapa.</p>'}</div>`}).join('')}</div>
-  ${(()=>{const xs=cs.filter(c=>c.etapa==='Reprovado');return xs.length?`<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;min-height:36px">Reprovados (${xs.length})</summary><div class="cards" style="margin-top:10px">${xs.map(card).join('')}</div></details>`:''})()}`;
+  const cs=S.cand.filter(c=>naTela(c.lojaId)),rede=!S.loja;
+  const vagasDe=lid=>setDe(lid).map(s=>({s,n:s.quadro-ativos(s.id).length+expLista().filter(([f,e])=>f.setorId===s.id&&e.dec==='nao').length})).filter(v=>v.n>0);
+  const vTxt=vs=>vs.map(v=>`${esc(v.s.nome)} ${v.n}`).join(' · ');
+  const card=c=>{const ul=c.ent.at(-1);return `<button class="cc" data-act="cand" data-id="${c.id}"><b>${esc(c.nome)}</b>${candTag(c)}<small>${rede?esc(lojaDe(c).nome)+' · ':''}${esc(setor(c.setorId)?.nome||'')} · ${TURNO[c.turno]}${c.dom?' · domingos':''}</small><small>${ul?`${ul.tipo}: ${br(ul.data)}${ul.nota?` · nota ${ul.nota}`:''} · ${esc(ul.res)}`:'Sem entrevistas ainda'}</small></button>`};
+  const vg=rede?visLojas().map(l=>[l,vagasDe(l.id)]).filter(x=>x[1].length):[],vs=rede?[]:vagasDe(S.loja);
+  const fim=(e,tit)=>{const xs=cs.filter(c=>c.etapa===e);return xs.length?`<details class="cfim"><summary>${tit} (${xs.length})</summary><div class="kan">${xs.map(card).join('')}</div></details>`:''};
+  return `<div class="head"><div><h1>Candidatos${rede?'':' de '+esc(loja().nome)}</h1></div><div class="ctl"><button class="btn" data-act="cand" data-edit>Novo candidato</button></div></div>
+  ${rede?(vg.length?`<details class="cfim vg"><summary>Vagas abertas (${vg.reduce((n,x)=>n+x[1].reduce((m,v)=>m+v.n,0),0)})</summary>${vg.map(([l,x])=>`<p><b>${esc(l.nome)}:</b> ${vTxt(x)}</p>`).join('')}</details>`:''):`<p style="margin:0 0 18px">${vs.length?'<b>Vagas abertas:</b> '+vTxt(vs):'<span class="mut">Nenhuma vaga aberta pelo quadro desta loja.</span>'}</p>`}
+  <div class="kan">${ETAPAS.slice(0,6).map(e=>{const xs=cs.filter(c=>c.etapa===e);return `<div class="col"><h3><span>${e}</span><span class="mut">${xs.length}</span></h3>${xs.map(card).join('')||'<p class="mut" style="font-size:14px">Ninguém nesta etapa.</p>'}</div>`}).join('')}</div>
+  ${fim('Admitido','Admitidos')}${fim('Reprovado','Reprovados')}`;
 };
 function dlgCand(id){
-  const c=S.cand.find(x=>x.id===id)||{nome:'',tel:'',lojaId:S.loja,setorId:setoresL()[0]?.id,turno:'A',etapa:'Triagem',origem:'Site de vagas',dom:true,obs:'',ent:[],criado:TK};
+  const c=S.cand.find(x=>x.id===id)||{nome:'',tel:'',lojaId:S.loja,setorId:S.loja?setoresL()[0]?.id:'',turno:'A',etapa:'Triagem',origem:'Site de vagas',dom:true,obs:'',ent:[],criado:TK};
   const f=c.funcId&&S.func.find(x=>x.id===c.funcId);
-  open(`<h2>${id?esc(c.nome):'Novo candidato'}</h2><p class="sub">${id?`Cadastrado em ${br(c.criado)} · etapa ${esc(c.etapa)}`:esc(loja().nome)}</p><div class="fg">
+  open(`<h2>${id?esc(c.nome):'Novo candidato'}</h2><p class="sub">${id?`${esc(lojaDe(c).nome)} · cadastrado em ${br(c.criado)} · etapa ${esc(c.etapa)}`:S.loja?esc(loja().nome):''}</p>${id&&candTag(c)?`<p class="cst">${candTag(c)}</p>`:''}${id?candPasso(c):''}<p class="err" id="errp" style="min-height:0"></p><div class="fg">
   <label class="full">Nome<input type="text" id="nome" value="${esc(c.nome)}"></label>
+  ${visLojas().length>1?`<label class="full">${c.teste?'Loja do teste':'Loja da vaga'}${sel('cloj',[...(c.lojaId?[]:[['','Escolha a loja']]),...visLojas().map(l=>[l.id,l.nome])],c.lojaId)}</label>`:''}
   <label>Telefone<input type="text" id="tel" inputmode="tel" value="${esc(c.tel)}"></label><label>Origem${sel('ori',['Site de vagas','Indicação','Currículo na loja','Redes sociais','Outro'].map(x=>[x,x]),c.origem)}</label>
-  <label>Vaga: setor${sel('set',setoresL().map(s=>[s.id,s.nome]),c.setorId)}</label><label>Turno pretendido${sel('tur',turnos,c.turno)}</label>
-  <label>Etapa${sel('eta',ETAPAS.map(x=>[x,x]),c.etapa)}</label><label class="chk"><input type="checkbox" id="dom"${c.dom?' checked':''}>Disponível aos domingos</label>
+  <label>Vaga: setor${sel('set',setDe(c.lojaId).map(s=>[s.id,s.nome]),c.setorId)}</label><label>Turno pretendido${sel('tur',turnos,c.turno)}</label>
+  <label>Etapa${sel('eta',ETAPAS.filter(e=>e===c.etapa||etN(e)<4||e==='Reprovado'||e==='Em teste'&&c.teste||e==='Exame ASO'&&c.aso).map(x=>[x,x]),c.etapa)}</label><label class="chk"><input type="checkbox" id="dom"${c.dom?' checked':''}>Disponível aos domingos</label>
   <label class="full">Observações<input type="text" id="obs" value="${esc(c.obs)}"></label></div>
+  ${candHist(c).length?`<h3 style="margin-top:20px">Teste e ASO</h3><ul class="ents">${candHist(c).map(([d,n,o])=>`<li><b>${d?br(d):''} · ${esc(n)}</b>${o?`<small>${esc(o)}</small>`:''}</li>`).join('')}</ul>${(c.aso||{}).lib&&!f?`<button class="link" data-act="casodes" data-id="${c.id}" data-edit="cand_ed">Desfazer liberação do ASO</button>`:''}`:''}
   ${id?`<h3 style="margin-top:20px">Entrevistas</h3><ul class="ents">${c.ent.map(x=>`<li><b>${br(x.data)} · ${esc(x.tipo)}</b> · ${esc(x.quem)}${x.nota?` · nota ${x.nota} de 5`:''} · ${esc(x.res)}<small>${esc(x.parecer)}</small></li>`).join('')||'<li class="mut">Nenhuma entrevista registrada.</li>'}</ul>
   <fieldset style="margin-top:12px" data-edit="cand_ed"><legend>Registrar entrevista</legend><div class="fg"><label>Data<input type="date" id="ed" value="${TK}"></label><label>Tipo${sel('et',[['Entrevista RH','Entrevista RH'],['Entrevista gestor','Entrevista gestor'],['Teste prático','Teste prático']],'Entrevista RH')}</label>
   <label>Entrevistador<input type="text" id="eq" value="Fábio"></label><label>Nota${sel('en',[[0,'Sem nota'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],0)}</label>
-  <label>Resultado${sel('er',['Segue para o gestor','Aprovado','Reprovado','Agendada','Banco de talentos'].map(x=>[x,x]),'Segue para o gestor')}</label><label class="full">Parecer<input type="text" id="ep"></label></div><button class="btn sm ghost" data-act="addent" data-id="${c.id}" style="margin-top:10px">Adicionar ao histórico</button></fieldset>`:''}
+  <label>Resultado${sel('er',['Segue para o gestor','Aprovado','Reprovado','Agendada','Banco de talentos'].map(x=>[x,x]),'Segue para o gestor')}</label><label class="full">Parecer<input type="text" id="ep"></label>${etN(c.etapa)<3||c.etapa==='Reprovado'?`<div class="full fg" id="wteste" hidden>${campTeste(c,true)}</div>`:''}</div><button class="btn sm ghost" data-act="addent" data-id="${c.id}" style="margin-top:10px">Adicionar ao histórico</button></fieldset>`:''}
   ${f?`<p class="mut" style="margin-top:14px">Admitido como funcionário: ${esc(f.nome)}.</p>`:''}
-  ${acts(id&&c.etapa==='Aprovado'&&!f?`<button class="btn red left" data-act="admitir" data-id="${c.id}" data-edit>Admitir</button>`:'')}`);
-  onOk=()=>{const o={nome:val('nome').toUpperCase(),tel:val('tel'),origem:val('ori'),setorId:val('set'),turno:val('tur'),etapa:val('eta'),dom:dlg.querySelector('#dom').checked,obs:val('obs')};
-    if(!o.nome)return 'Informe o nome.';if(id)Object.assign(c,o);else S.cand.push({...c,...o,id:uid(),lojaId:S.loja});log(`${id?'Atualizou':'Cadastrou'} o candidato ${o.nome}`);return true};
+  ${acts(id&&c.etapa==='Exame ASO'&&(c.aso||{}).lib&&!f?`<button class="btn red left" data-act="admitir" data-id="${c.id}" data-edit>Admitir</button>`:'')}`);
+  onOk=()=>{const o={nome:val('nome').toUpperCase(),tel:val('tel'),origem:val('ori'),setorId:val('set'),turno:val('tur'),etapa:val('eta'),dom:dlg.querySelector('#dom').checked,obs:val('obs'),lojaId:dlg.querySelector('#cloj')?val('cloj'):c.lojaId||S.loja||visLojas()[0].id};
+    if(!o.nome)return 'Informe o nome.';if(!o.lojaId)return 'Escolha a loja.';
+    if(id){if(o.etapa!==c.etapa&&o.etapa!=='Reprovado'){if(etN(o.etapa)<4){delete c.teste;delete c.aso}else if(o.etapa==='Em teste'){c.teste={ini:c.teste.ini};delete c.aso}}Object.assign(c,o)}else S.cand.push({...c,...o,id:uid()});
+    logC(o,`${id?'Atualizou':'Cadastrou'} o candidato ${o.nome}`);return true};
 }
+// Passos do candidato: teste na loja, apto ou não, agendamento e liberação do ASO
+function candAcao(a,id){
+  const c=S.cand.find(x=>x.id===id);if(!c)return;let er='',msg='';
+  if(a==='cteste'){er=iniTeste(c);msg='Início de teste registrado.'}
+  else if(a==='capto'||a==='cnapto'){const ok=a==='capto',ag=val('asod');c.teste={...c.teste,res:ok?'apto':'nao',em:TK,obs:val('tobs'),u:QUEM()};
+    if(ok){c.etapa='Exame ASO';c.aso=ag?{ag}:{}}else c.etapa='Reprovado';
+    logC(c,ok?`${c.nome} apto para o ASO${ag?', agendado para '+br(ag):''}`:`${c.nome} não apto no teste`);msg=ok?(ag?'ASO agendado.':'Apto. Falta agendar o ASO.'):'Registrado como não apto.'}
+  else if(a==='casoag'){const d=val('asod');if(!d)er='Informe a data do agendamento do ASO.';else{c.aso={...c.aso,ag:d};logC(c,`ASO de ${c.nome} agendado para ${br(d)}`);msg='ASO agendado.'}}
+  else if(a==='casolib'){const d=val('asol');if(!d)er='Informe a data da liberação do ASO.';else if(d>TK)er='A liberação não pode ter data futura.';else{c.aso={...c.aso,lib:d};logC(c,`ASO de ${c.nome} liberado em ${br(d)}`);msg='ASO liberado. Já pode admitir.'}}
+  else if(a==='casodes'){delete c.aso.lib;logC(c,`Desfez a liberação do ASO de ${c.nome}`);msg='Liberação desfeita.'}
+  if(er){$('#errp').textContent=er;return}
+  save();dlgCand(id);render();toast(msg)}
 function zapLink(txt,num){const d=String(num||'').replace(/\D/g,'');return 'https://wa.me/'+(d?(d.length<=11?'55'+d:d):'')+'?text='+encodeURIComponent(txt)}
 // Atalho da experiência (Escala do mês, Painel e Colaboradores): decidir e avisar RH e Diretoria pelo WhatsApp
 function expMsg(f,e,dec){const s=setor(f.setorId)||{nome:''},p=dec?dec.p:e.etapa,V=expVenc(f,p),dv=dec?dec.dec:e.dec;
@@ -728,7 +779,7 @@ function limparLoja(lid,tudo){
   [S.he,S.aj].forEach(o=>Object.keys(o).forEach(k=>{if(fids.has(k.split('|')[0]))delete o[k]}));
   S.ajustes=S.ajustes.filter(x=>x.lojaId!==lid);S.versoes=S.versoes.filter(x=>x.lojaId!==lid);
   S.cand=S.cand.filter(c=>c.lojaId!==lid);
-  if(tudo){S.org=S.org.filter(x=>x.lojaId!==lid);S.setores=S.setores.filter(x=>x.lojaId!==lid);S.lojas=S.lojas.filter(x=>x.id!==lid);S.fer=S.fer.filter(f=>f.lojas!==lid)}
+  if(tudo){S.adv=S.adv.filter(x=>x.lojaId!==lid);S.org=S.org.filter(x=>x.lojaId!==lid);S.setores=S.setores.filter(x=>x.lojaId!==lid);S.lojas=S.lojas.filter(x=>x.id!==lid);S.fer=S.fer.filter(f=>f.lojas!==lid)}
 }
 let DL=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{DL=d},()=>{})}catch(e){}
 function baixar(nome,txt){const u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=nome;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
@@ -824,7 +875,7 @@ V.funcionarios=()=>{
   ${fs.map(f=>{const sd=f.rod==='ND'||semDomF(f),hs=HOR(f.hSem),hd=HOR(f.hDom),e=expInfo(f),et=e&&`${e.dec==='nao'?'Sai em ':e.etapa+' dias em '}${br(e.venc).replace(/\/\d\d(\d\d)$/,'/$1')}`;
     const hh=h=>h?`<small>${fmtH(h).split(' / ').map(x=>`<span class="nw">${esc(x)}</span>`).join(' / ')}</small>`:'';
     const id=[f.mat?'mat. '+esc(f.mat):'',f.adm?'adm. '+br(f.adm):''].filter(Boolean).map(x=>`<span class="nw">${x}</span>`).join(' · ');
-    return `<tr><td data-l="Nome"><div>${pode('cad_ed')&&!MQ.matches?`<button class="nmbt" data-act="func" data-id="${f.id}" title="Editar o cadastro">${esc(f.nome)}</button>`:`<b>${esc(f.nome)}</b>`}${id?`<small>${id}</small>`:''}</div></td><td data-l="Setor">${esc(setor(f.setorId)?.nome)}</td><td data-l="Folgas"><div>${DOWL[f.fs]}<small>${sd?'sem comp.':'comp. '+DOWL[f.fc].toLowerCase()}</small></div></td><td data-l="Rodízio">${sd?'Sem domingo':ROD[f.rod].replace('Feminino','Fem.').replace('Masculino','Masc.')}</td><td data-l="Turno semana"><div><span class="tag t-${f.tSem}">${esc(turNome(hs)||TURNO[f.tSem])}</span>${hs?hh(hs.sem):''}</div></td><td data-l="Turno domingo"><div>${sd?'<span class="mut">Não trabalha</span>':`<span class="tag t-${f.tDom}">${esc(turNome(hd)||TURNO[f.tDom])}</span>${hd?hh(hd.dom||hd.sem):''}`}</div></td><td data-l="Prioridade">${f.pri?f.pri:'—'}</td><td data-l="Experiência">${e?(pode('exp')?`<button class="tag ${urg(e).cls} tagbt" data-act="expdlg" data-id="${f.id}" title="Decidir e avisar RH e Diretoria">${et}</button>`:`<span class="tag ${urg(e).cls}">${et}</span>`):'<span class="mut">Efetivado</span>'}</td><td data-l=""><div class="fac"><button class="btn sm ghost" data-act="func" data-id="${f.id}" data-edit>Editar</button><button class="link" data-act="desl" data-id="${f.id}" data-edit>Desligar</button></div></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nenhum funcionário encontrado.</td></tr>'}
+    return `<tr><td data-l="Nome"><div>${pode('cad_ed')&&!MQ.matches?`<button class="nmbt" data-act="func" data-id="${f.id}" title="Editar o cadastro">${esc(f.nome)}</button>`:`<b>${esc(f.nome)}</b>`}${id?`<small>${id}</small>`:''}${advTag(f.id)}</div></td><td data-l="Setor">${esc(setor(f.setorId)?.nome)}</td><td data-l="Folgas"><div>${DOWL[f.fs]}<small>${sd?'sem comp.':'comp. '+DOWL[f.fc].toLowerCase()}</small></div></td><td data-l="Rodízio">${sd?'Sem domingo':ROD[f.rod].replace('Feminino','Fem.').replace('Masculino','Masc.')}</td><td data-l="Turno semana"><div><span class="tag t-${f.tSem}">${esc(turNome(hs)||TURNO[f.tSem])}</span>${hs?hh(hs.sem):''}</div></td><td data-l="Turno domingo"><div>${sd?'<span class="mut">Não trabalha</span>':`<span class="tag t-${f.tDom}">${esc(turNome(hd)||TURNO[f.tDom])}</span>${hd?hh(hd.dom||hd.sem):''}`}</div></td><td data-l="Prioridade">${f.pri?f.pri:'—'}</td><td data-l="Experiência">${e?(pode('exp')?`<button class="tag ${urg(e).cls} tagbt" data-act="expdlg" data-id="${f.id}" title="Decidir e avisar RH e Diretoria">${et}</button>`:`<span class="tag ${urg(e).cls}">${et}</span>`):'<span class="mut">Efetivado</span>'}</td><td data-l=""><div class="fac"><button class="btn sm ghost" data-act="func" data-id="${f.id}" data-edit>Editar</button><button class="link" data-act="desl" data-id="${f.id}" data-edit>Desligar</button></div></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Nenhum funcionário encontrado.</td></tr>'}
   </tbody></table></div>
   ${(()=>{const xs=expLista();return xs.length&&pode('exp')?`<section style="margin-top:32px"><h2>Período de experiência</h2><p class="mut" style="margin:4px 0 0"><a href="#experiencia">Relatório de experiência</a></p><ul class="list exp">${xs.map(([f,e])=>expItem(f,e)).join('')}</ul></section>`:''})()}`;
 };
@@ -974,7 +1025,7 @@ V.quarentena=()=>{
   const fs=S.func.filter(f=>f.lojaId===S.loja&&f.status==='desligado').sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   return `<div class="head"><div><h1>Desligados (quarentena)</h1></div><div class="ctl"><a class="btn ghost" href="#funcionarios">Voltar para colaboradores</a></div></div>
   <div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Setor</th><th>Admissão</th><th>Desligamento</th><th>Motivo</th><th>Desligado há</th><th></th></tr></thead><tbody>
-  ${fs.map(f=>{const dd=Math.round((TODAY-parse(f.desl.data))/864e5);return `<tr><td data-l="Nome"><b>${esc(f.nome)}</b><br><span class="mut nw" style="font-size:13px">mat. ${esc(f.mat)}</span>${f.adm?`<br><span class="mut" style="font-size:13px">adm. ${br(f.adm)}</span>`:''}</td><td data-l="Setor">${esc(setor(f.setorId)?.nome)}</td><td data-l="Admissão" class="nw">${br(f.adm)}</td><td data-l="Desligamento" class="nw">${br(f.desl.data)}</td><td data-l="Motivo">${esc(f.desl.motivo)}</td><td data-l="Desligado há" class="nw">${dd} dias <span class="tag t-mut">Em quarentena</span></td><td data-l=""><button class="link" data-act="reat" data-id="${f.id}" data-edit>Reativar</button></td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Nenhum desligado nesta loja.</td></tr>'}
+  ${fs.map(f=>{const dd=Math.round((TODAY-parse(f.desl.data))/864e5);return `<tr><td data-l="Nome"><b>${esc(f.nome)}</b><br><span class="mut nw" style="font-size:13px">mat. ${esc(f.mat)}</span>${f.adm?`<br><span class="mut" style="font-size:13px">adm. ${br(f.adm)}</span>`:''}${f.desl&&advDe(f.id).length?'<br>':''}${advTag(f.id)}</td><td data-l="Setor">${esc(setor(f.setorId)?.nome)}</td><td data-l="Admissão" class="nw">${br(f.adm)}</td><td data-l="Desligamento" class="nw">${br(f.desl.data)}</td><td data-l="Motivo">${esc(f.desl.motivo)}</td><td data-l="Desligado há" class="nw">${dd} dias <span class="tag t-mut">Em quarentena</span></td><td data-l=""><button class="link" data-act="reat" data-id="${f.id}" data-edit>Reativar</button></td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Nenhum desligado nesta loja.</td></tr>'}
   </tbody></table></div>`;
 };
 
@@ -986,7 +1037,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const days6=[1,2,3,4,5,6].map(i=>[i,DOWL[i]]),turnos=Object.entries(TURNO);
 const val=id=>dlg.querySelector('#'+id).value.trim();
-const SOBRE={nome:'App',ver:'0.65',data:'28/12/2026',base:'Protótipo v61',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
+const SOBRE={nome:'App',ver:'0.67',data:'02/01/2027',base:'Protótipo v63',onde:'Na nuvem do RH Kostta (Supabase). Cada alteração é salva em segundos, e as versões anteriores ficam guardadas.'};
 // Datas do último arquivo .json baixado e do último carregado
 const dhF=t=>{const d=new Date(t);return br(d)+' às '+pad(d.getHours())+':'+pad(d.getMinutes())};
 function copiaInfo(){const c=S.copia||{},l=(n,x,ex)=>`<div><dt>${n}</dt><dd>${x?`<b>${dhF(x.t)}</b>${x.u?`<small>${esc(x.u)}</small>`:''}${ex||''}`:'<span class="mut">Sem registro</span>'}</dd></div>`;
@@ -1029,15 +1080,16 @@ function dlgFunc(id,pre){
   open(`<h2>${id?'Editar colaborador':'Novo colaborador'}</h2><p class="sub">${esc(loja().nome)}</p><div class="fg">
   <label class="full">Nome<input type="text" id="nome" value="${esc(f.nome)}"></label>
   <label>Matrícula<input type="text" id="mat" value="${esc(f.mat)}"></label><label>Admissão<input type="date" id="adm" value="${f.adm}"></label>
+  <label>CPF<input type="text" id="cpf" inputmode="numeric" value="${esc(f.cpf||'')}"></label>
   <label>Setor${sel('set',setoresL().map(s=>[s.id,s.nome]),f.setorId)}</label><label>Rodízio de domingo${sel('rod',Object.entries(ROD),f.rod)}</label>
   <label>Folga semanal${sel('fs',days6,f.fs)}</label><label id="lfc">Folga compensatória${sel('fc',days6,f.fc)}</label>
   <label>Horário de seg. a sáb.${selHor('hsem',f.setorId,f.hSem||(setor(f.setorId)?.hor||{})[f.tSem],'sem')}</label><label id="lhdom">Horário no domingo${selHor('hdom',f.setorId,f.hDom||(setor(f.setorId)?.hor||{})[f.tDom],'dom')}</label>
-  ${pode('hx')?`<fieldset><legend>Horas extras</legend><div class="fg"><label>Salário base (R$)<input type="text" id="sal" inputmode="decimal" placeholder="Ex.: 1.850,00" value="${f.salario?f.salario.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):''}"></label><label>Jornada<select id="fjor"><option value=""${f.jornada==='6h'?'':' selected'}>Jornada cheia (÷ 210)</option><option value="6h"${f.jornada==='6h'?' selected':''}>Jornada de 6 horas (÷ 150)</option></select></label><label>CNPJ (se for outra empresa)<input type="text" id="fcnpj" value="${esc(f.cnpj||'')}" inputmode="numeric"></label><label class="full">Empresa no recibo (deixe vazio para usar a da loja${loja().empresa?': '+esc(loja().empresa):''})<input type="text" id="femp" value="${esc(f.empresa||'')}"></label></div><p class="mut" style="font-size:13px;margin:8px 0 0">Hora normal = salário ÷ 210 (jornada de 6 horas: ÷ 150); a 70% = × 1,70; a 100% = × 2.</p></fieldset>`:''}
+  ${pode('hx')?`<fieldset><legend>Horas extras</legend><div class="fg"><label>Salário base (R$)<input type="text" id="sal" inputmode="decimal" placeholder="Ex.: 1.850,00" value="${f.salario?f.salario.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):''}"></label><label>Jornada<select id="fjor"><option value=""${f.jornada==='6h'?'':' selected'}>Jornada cheia (÷ 210)</option><option value="6h"${f.jornada==='6h'?' selected':''}>Jornada de 6 horas (÷ 150)</option></select></label><label>CNPJ (se for outra empresa)<input type="text" id="fcnpj" value="${esc(f.cnpj||'')}" inputmode="numeric"></label><label class="full">Empresa nos recibos e advertências (deixe vazio para usar a da loja${loja().empresa?': '+esc(loja().empresa):''})<input type="text" id="femp" value="${esc(f.empresa||'')}"></label></div><p class="mut" style="font-size:13px;margin:8px 0 0">Hora normal = salário ÷ 210 (jornada de 6 horas: ÷ 150); a 70% = × 1,70; a 100% = × 2.</p></fieldset>`:''}
   <p class="full mut" id="ndnota" style="font-size:13px;margin:-4px 0 0"><span id="ndtxt">Não trabalha domingo</span>: sem rodízio, domingo sempre folga (FD), sem compensatória.</p>
   <label class="full">Prioridade entre intermediários${sel('pri',[['','Sem prioridade'],[1,'1: cobre a abertura primeiro'],[2,'2: cobre o fechamento primeiro']],f.pri||'')}</label>
   <fieldset><legend>Período de experiência</legend>${exi&&(expAvisa(exi)||exi.dias<0)&&pode('exp')?`<div class="cta crit" style="margin:0 0 10px"><span><b>${urg(exi).txt}:</b> período de ${exi.etapa} dias em ${br(exi.venc)}.</span><button class="btn sm" data-act="expdlg" data-id="${f.id}">Decidir e avisar</button></div>`:''}<div class="h3e"><label>30 dias${sel('e30',[['pendente','Pendente'],['renovado','Renovado'],['nao','Não renovar']],ex.d30)}</label><label>60 dias${sel('e60',[['pendente','Pendente'],['renovado','Renovado'],['nao','Não renovar']],ex.d60||'pendente')}</label><label>90 dias${sel('e90',[['pendente','Pendente'],['efetivado','Efetivado'],['nao','Não efetivar']],ex.d90)}</label></div><p class="mut" style="font-size:13px;margin:8px 0 0" id="expvenc">Vencimentos pela admissão: ${EXP_P.map(p=>p+' dias em '+br(addD(parse(f.adm||TK),p-1))).join(', ')}. O aviso aparece 5 dias antes de cada um.</p></fieldset>
-  ${cand?`<fieldset><legend>Do processo seletivo</legend><p style="margin:0 0 6px;font-size:14px">Origem: ${esc(cand.origem)} · ${cand.ent.length} ${cand.ent.length===1?'entrevista':'entrevistas'}</p><ul class="ents">${cand.ent.map(x=>`<li>${br(x.data)} · ${esc(x.tipo)} · ${esc(x.quem)}${x.nota?` · nota ${x.nota}`:''}<small>${esc(x.parecer||x.res)}</small></li>`).join('')}</ul></fieldset>`:''}</div>${acts()}`);
-  onOk=()=>{const o={nome:val('nome').toUpperCase(),mat:val('mat'),adm:val('adm')||TK,setorId:val('set'),rod:val('rod'),fs:+val('fs'),fc:+val('fc'),hSem:val('hsem'),hDom:val('hdom'),tSem:(HOR(val('hsem'))||{}).turno,tDom:(HOR(val('hdom'))||{}).turno,pri:val('pri')?+val('pri'):null,exp:{d30:val('e30'),d60:val('e60'),d90:val('e90'),hist:(f.exp&&f.exp.hist||[]).slice()}};
+  ${cand?`<fieldset><legend>Do processo seletivo</legend><p style="margin:0 0 6px;font-size:14px">Origem: ${esc(cand.origem)} · ${cand.ent.length} ${cand.ent.length===1?'entrevista':'entrevistas'}</p><ul class="ents">${cand.ent.map(x=>`<li>${br(x.data)} · ${esc(x.tipo)} · ${esc(x.quem)}${x.nota?` · nota ${x.nota}`:''}<small>${esc(x.parecer||x.res)}</small></li>`).join('')}</ul></fieldset>`:''}${id&&pode('adv_ver')&&advDe(id).length?`<fieldset><legend>Advertências</legend>${advLista(id)}</fieldset>`:''}</div>${acts()}`);
+  onOk=()=>{const cpf=cpfF(val('cpf'));if(cpf===null)return 'CPF inválido. Confira os 11 números.';const o={nome:val('nome').toUpperCase(),mat:val('mat'),cpf,adm:val('adm')||TK,setorId:val('set'),rod:val('rod'),fs:+val('fs'),fc:+val('fc'),hSem:val('hsem'),hDom:val('hdom'),tSem:(HOR(val('hsem'))||{}).turno,tDom:(HOR(val('hdom'))||{}).turno,pri:val('pri')?+val('pri'):null,exp:{d30:val('e30'),d60:val('e60'),d90:val('e90'),hist:(f.exp&&f.exp.hist||[]).slice()}};
     if(o.rod==='ND'||(HOR(o.hSem)||{}).semDom){o.hDom=o.hSem;o.tDom=o.tSem;o.fc=f.fc&&f.fc!==o.fs?f.fc:(o.fs%6)+1}
     if(dlg.querySelector('#sal')){const sv=numBR(val('sal'));if(Number.isNaN(sv))return 'Salário base inválido. Escreva, por exemplo, 1.850,00.';o.salario=sv;o.jornada=val('fjor');o.empresa=val('femp');o.cnpj=val('fcnpj')}
     if(!o.nome)return 'Informe o nome.';if(o.fs===o.fc)return 'Escolha dois dias de folga diferentes.';if(!o.setorId)return 'Cadastre um setor antes.';if(!o.hSem||!o.hDom)return 'Escolha os horários. Se a lista estiver vazia, cadastre o horário no quadro de horários e ligue o turno ao setor.';
@@ -1110,7 +1162,7 @@ function dlgTurno(id){
 }
 function dlgLoja(id){
   const l=S.lojas.find(x=>x.id===id)||{nome:'',cidade:'',cod:''};
-  open(`<h2>${id?'Editar loja':'Nova loja'}</h2><p class="sub">${id?'':'A loja nova pode começar com os setores de outra loja. O quadro de horários é o mesmo para todas.'}</p><div class="fg"><label>Nome<input type="text" id="nome" value="${esc(l.nome)}"></label><label>Código<input type="text" id="cod" value="${esc(l.cod)}"></label><label class="full">Cidade ou bairro<input type="text" id="cid" value="${esc(l.cidade)}"></label><label class="full">Gerência (conversa no WhatsApp)<input type="text" id="gn" value="${esc(l.ger?l.ger.nome:'')}"></label><label class="full">Empresa no recibo de horas (razão social)<input type="text" id="emp" value="${esc(l.empresa||'')}"></label><label>CNPJ<input type="text" id="cnpj" value="${esc(l.cnpj||'')}" inputmode="numeric"></label>
+  open(`<h2>${id?'Editar loja':'Nova loja'}</h2><p class="sub">${id?'':'A loja nova pode começar com os setores de outra loja. O quadro de horários é o mesmo para todas.'}</p><div class="fg"><label>Nome<input type="text" id="nome" value="${esc(l.nome)}"></label><label>Código<input type="text" id="cod" value="${esc(l.cod)}"></label><label class="full">Cidade ou bairro<input type="text" id="cid" value="${esc(l.cidade)}"></label><label class="full">Gerência (conversa no WhatsApp)<input type="text" id="gn" value="${esc(l.ger?l.ger.nome:'')}"></label><label class="full">Empresa (razão social, sai nos recibos e advertências)<input type="text" id="emp" value="${esc(l.empresa||'')}"></label><label>CNPJ<input type="text" id="cnpj" value="${esc(l.cnpj||'')}" inputmode="numeric"></label>
   ${id||!S.lojas.length?'':`<label class="full">Copiar os setores de${sel('cp',[['','Não copiar'],...ordLojas(S.lojas).map(x=>[x.id,x.nome])],S.loja)}</label>`}</div>${acts()}`);
   onOk=()=>{const nome=val('nome');if(!nome)return 'Informe o nome da loja.';
     const ger={nome:val('gn')||'Gerência '+nome};
@@ -1284,6 +1336,100 @@ V.horaspagas=()=>{
   ${xs.map(x=>`<tr><td data-l="Dia">${br(x.data)} <span class="mut">${DOW[parse(x.data).getDay()]}</span></td><td data-l="Colaborador">${esc(x.nome)}</td>${todas?`<td data-l="Loja">${esc(lnome(x.lojaId))}</td>`:''}<td data-l="Setor">${esc(x.setor)}</td><td data-l="Horário">${x.ini} às ${x.fim}</td><td class="num" data-l="Horas">${hDur(x.min)}</td><td data-l="Padrão">${HXP[x.padrao].nome}</td><td class="num" data-l="Salário base">${moeda(x.salario)}</td><td class="num" data-l="Valor da hora">${moeda(x.vh)}${x.div===150?'<br><small class="mut">÷ 150</small>':''}</td><td class="num" data-l="Valor"><b>${moeda(x.valor)}</b></td><td data-l="Lançado por"><small>${esc(x.u)} · ${esc(x.t)}${x.rec?' · recibo '+brs(parse(x.rec)):''}</small></td></tr>`).join('')}</tbody></table></div></section>`}`:`<div class="vazio"><h2>Nenhuma hora paga no filtro</h2><p>Troque o período ou os filtros. As horas aparecem aqui assim que são lançadas em Horas extras.</p></div>`}`);
 };
 
+/* ---------- advertências ---------- */
+// CPF: '' vazio, null inválido, senão 000.000.000-00
+const cpfF=s=>{const d=String(s||'').replace(/\D/g,'');if(!d)return String(s||'').trim()?null:'';if(d.length!==11||/^(\d)\1+$/.test(d))return null;
+  const dv=n=>{let t=0;for(let i=0;i<n;i++)t+=+d[i]*(n+1-i);return t*10%11%10};return dv(9)===+d[9]&&dv(10)===+d[10]?d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'):null};
+const ADS={pend:['Pendente','t-warn'],aplic:['Aplicada','t-ok']};
+const advTagSt=x=>`<span class="tag ${ADS[x.st][1]}">${ADS[x.st][0]}</span>`;
+const advOrd=(a,b)=>a.data<b.data?1:a.data>b.data?-1:0;
+const advDe=fid=>S.adv.filter(x=>x.funcId===fid).sort(advOrd);
+const advN=n=>n+(n===1?' advertência':' advertências');
+const advTag=fid=>{const n=pode('adv_ver')?advDe(fid).length:0;return n?`<button class="tag t-warn tagbt adbt" data-act="advhist" data-id="${fid}">${advN(n)}</button>`:''};
+const advLista=fid=>`<ul class="adh">${advDe(fid).map(x=>`<li><div><b>${esc(x.motivo)}</b><small>${br(x.data)} · gerada por ${esc(x.u)}${x.anexo?' · assinada anexada em '+esc(x.anexo.t):''}</small></div><div>${advTagSt(x)} <button class="link" type="button" data-act="advver" data-id="${x.id}">Ver</button></div></li>`).join('')}</ul>`;
+// Documento no modelo padrão do RH
+function advDoc(x){const d=parse(x.data),m=MES[d.getMonth()],e=v=>esc(v)||'&nbsp;';
+  return `<div class="addoc"><h3>ADVERTÊNCIA DISCIPLINAR</h3><div class="adc"><div class="ad2"><p>Empresa:<br>${e(x.emp)}</p><p>CNPJ/CEI:<br>${e(x.cnpj)}</p></div>
+  <div class="ad2"><p>Empregado: &nbsp;${e(x.nome)}</p><p>CPF: &nbsp;${e(x.cpf)}</p></div>
+  <p>Pelo presente, viemos aplicar a V.Sa. a pena de advertência pela falta abaixo discriminada:</p><p class="admot">${e(x.motivo)}</p>
+  <p>Esperamos que no futuro procure evitar a reincidência, para que não tenhamos de tomar medidas de maior rigor, conforme nos é facultado pela C.L.T. (Consolidação das Leis do Trabalho).</p>
+  <p class="adcid">${esc(x.cid)}, ${pad(d.getDate())} de ${m[0].toUpperCase()+m.slice(1)} de ${d.getFullYear()}.</p>
+  <div class="adass"><div>${e(x.emp)}<br>${e(x.cnpj)}<br>Empresa</div><div>${e(x.nome)}<br>${e(x.cpf)}<br>Empregado</div></div></div></div>`}
+const advMotivo=()=>{const A=UI.adv;return (A.m==='+'?A.n:A.m).trim().replace(/\s+/g,' ')};
+function advRasc(){const A=UI.adv,f=S.func.find(x=>x.id===A.f),em=f?empresaDe(f):{nome:loja().empresa||'',cnpj:loja().cnpj||''};
+  return {emp:em.nome,cnpj:em.cnpj,nome:f?f.nome:'',cpf:cpfF(A.c)||A.c,motivo:advMotivo(),cid:A.cid,data:A.d||TK}}
+const advUpd=()=>{const b=$('#adprev');if(b)b.innerHTML=advDoc(advRasc())};
+V.advertencias=()=>{
+  const A=UI.adv=UI.adv||{f:'',d:TK,m:'',n:'',c:'',cid:'',lj:''},gera=pode('tudo')&&!MQ.matches;
+  if(A.lj!==S.loja)Object.assign(A,{lj:S.loja,f:'',c:'',cid:loja().advCid||'Ponta Grossa'});
+  const fs=S.func.filter(f=>f.lojaId===S.loja&&f.status==='ativo').sort((a,b)=>a.nome<b.nome?-1:1),f=fs.find(x=>x.id===A.f);if(!f)A.f='';
+  if(A.m!=='+'&&!S.advMot.includes(A.m))A.m='';
+  const all=S.adv.filter(x=>x.lojaId===S.loja).sort(advOrd),st=UI.advSt||'',xs=st?all.filter(x=>x.st===st):all,n=k=>all.filter(x=>x.st===k).length,an=f?advDe(f.id):[];
+  const mots=S.advMot.slice().sort((a,b)=>a.localeCompare(b,'pt-BR',{sensitivity:'base'}));
+  const em=f?empresaDe(f):{nome:loja().empresa||'',cnpj:loja().cnpj||''};
+  return `<div class="head"><div><h1>Advertências</h1></div></div>
+  ${gera?`<div class="hxwrap adwrap noprint"><section class="hxf"><div class="hxtop"><h2>Nova advertência</h2><span class="hxloja">${esc(loja().nome)}</span></div>
+  ${em.nome&&em.cnpj?'':`<p class="hxnote">Falta a empresa ou o CNPJ desta loja. <button class="link" data-act="loja" data-id="${S.loja}">Cadastrar</button></p>`}
+  <p class="hxstep"><i>1</i>Colaborador</p><select id="adf" class="hxin" aria-label="Colaborador"><option value="">Escolha o colaborador</option>${fs.map(x=>`<option value="${x.id}"${x.id===A.f?' selected':''}>${esc(x.nome)} · ${esc((setor(x.setorId)||{}).nome||'')}</option>`).join('')}</select>
+  ${an.length?`<p class="adant">Já tem ${advN(an.length)}. <button class="link" data-act="advhist" data-id="${f.id}">Ver histórico</button></p>`:''}
+  <div class="adrow" style="margin-top:12px"><label>CPF<input type="text" id="adc" class="hxin" inputmode="numeric" value="${esc(A.c)}"></label><label>Data<input type="date" id="add" class="hxin" value="${A.d}"></label></div>
+  <p class="hxstep"><i>2</i>Motivo</p><select id="admo" class="hxin" aria-label="Motivo"><option value="">Escolha o motivo</option>${mots.map(m=>`<option value="${esc(m)}"${m===A.m?' selected':''}>${esc(m)}</option>`).join('')}<option value="+"${A.m==='+'?' selected':''}>+ Novo motivo</option></select>
+  ${A.m==='+'?`<input type="text" id="adn" class="hxin" style="margin-top:10px" maxlength="200" placeholder="Escreva o motivo" aria-label="Novo motivo" value="${esc(A.n)}">`:A.m?'<button class="link" data-act="advmotdel">Tirar este motivo da lista</button>':''}
+  <p class="hxstep"><i>3</i>Cidade</p><input type="text" id="adcid" class="hxin" aria-label="Cidade" value="${esc(A.cid)}">
+  <button class="btn hxgo" data-act="advgerar">Gerar advertência</button></section>
+  <aside class="adprev" id="adprev" aria-label="Como vai sair">${advDoc(advRasc())}</aside></div>`:''}
+  <section><div class="hxhead"><h2>Advertências geradas</h2></div>
+  <div class="noprint" style="margin-top:10px">${[['','Todas',all.length],['pend','Pendentes',n('pend')],['aplic','Aplicadas',n('aplic')]].map(([k,l,q])=>`<button class="seg${st===k?' on':''}" data-act="advst" data-v="${k}">${l} (${q})</button>`).join('')}</div>
+  ${xs.length?`<div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Data</th><th>Colaborador</th><th>Setor</th><th>Motivo</th><th>Status</th><th></th></tr></thead><tbody>
+  ${xs.map(x=>`<tr><td data-l="Data" class="nw">${br(x.data)}</td><td data-l="Colaborador"><b>${esc(x.nome)}</b></td><td data-l="Setor">${esc(x.setor)}</td><td data-l="Motivo" style="overflow-wrap:anywhere">${esc(x.motivo)}</td><td data-l="Status">${advTagSt(x)}</td><td data-l=""><div class="fac"><button class="btn sm ghost" data-act="advver" data-id="${x.id}">Ver</button>${x.st==='pend'?`<button class="btn sm" data-act="advanx" data-id="${x.id}" data-edit>Anexar assinada</button><button class="link" data-act="advdel" data-id="${x.id}" data-edit>Excluir</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:`<p class="mut">${st?'Nenhuma advertência com este status.':'Nenhuma advertência nesta loja.'}</p>`}</section>`;
+};
+function advGerar(){const A=UI.adv,f=S.func.find(x=>x.id===A.f&&x.lojaId===S.loja);if(!f){toast('Escolha o colaborador.');return}
+  const cpf=cpfF(A.c);if(!cpf){toast(cpf===null?'CPF inválido. Confira os 11 números.':'Informe o CPF do colaborador.');return}
+  if(!A.d){toast('Informe a data.');return}
+  let mot=advMotivo();if(!mot){toast(A.m==='+'?'Escreva o novo motivo.':'Escolha o motivo.');return}
+  const em=empresaDe(f);if(!em.nome||!em.cnpj){toast('Cadastre a empresa e o CNPJ da loja antes de gerar.');return}
+  const cid=A.cid.trim();if(!cid){toast('Informe a cidade.');return}
+  // Motivo novo entra na lista; igual a um que já existe (sem olhar acento ou maiúscula) usa o da lista
+  const ja=S.advMot.find(m=>semAc(m)===semAc(mot));if(ja)mot=ja;else{mot=mot[0].toUpperCase()+mot.slice(1);S.advMot.push(mot)}
+  f.cpf=cpf;loja().advCid=cid;const s=setor(f.setorId),x={id:uid(),lojaId:f.lojaId,funcId:f.id,nome:f.nome,mat:f.mat||'',setor:s?s.nome:'',cpf,emp:em.nome,cnpj:em.cnpj,cid,data:A.d,motivo:mot,st:'pend',t:stamp(),u:QUEM()};
+  S.adv.push(x);log(`Gerou advertência para ${f.nome} em ${br(x.data)}: ${mot}`);Object.assign(A,{f:'',c:'',m:'',n:'',d:TK});UI.advSt='';render();dlgAdv(x.id)}
+// Foto ou digitalização grande vira JPG menor; PDF vai como está
+async function advArq(fl){
+  if(fl.type==='application/pdf'||/\.pdf$/i.test(fl.name)){if(fl.size>10485760)throw new Error('O PDF passa de 10 MB. Digitalize em qualidade menor.');return new Blob([await fl.arrayBuffer()],{type:'application/pdf'})}
+  const u=URL.createObjectURL(fl);try{const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('Use um arquivo PDF, JPG ou PNG.'));i.src=u});
+    const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+    return await new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(new Error('Não foi possível ler a imagem.')),'image/jpeg',.8))}finally{URL.revokeObjectURL(u)}}
+let ADVUP='';
+function advAnexar(id){if(ADVUP){toast('Aguarde o envio que está em andamento.');return}
+  const i=document.createElement('input');i.type='file';i.id='advfile';i.hidden=true;document.querySelectorAll('#advfile').forEach(x=>x.remove());document.body.appendChild(i);
+  i.onchange=async()=>{const fl=i.files[0],x0=S.adv.find(v=>v.id===id);i.remove();if(!fl||!x0)return;ADVUP=id;toast('Enviando o arquivo…');
+    try{const bl=await advArq(fl),cam=await NUV.anx.guardar(x0.lojaId,id,bl),x=S.adv.find(v=>v.id===id);if(!x)throw new Error('A advertência não está mais na lista.');
+      const troca=!!x.anexo;x.anexo={cam,nome:fl.name,tipo:bl.type,t:stamp(),u:QUEM()};x.st='aplic';
+      log(troca?`Trocou a via assinada da advertência de ${x.nome} de ${br(x.data)}`:`Anexou a via assinada da advertência de ${x.nome} de ${br(x.data)}: aplicada`);
+      render();if(ov.classList.contains('open')&&dlg.querySelector(`[data-adv="${id}"]`))dlgAdv(id);toast(troca?'Arquivo trocado.':'Via assinada anexada. Advertência aplicada.')}
+    catch(e){toast('O arquivo não foi anexado. '+((e&&e.message)||''))}finally{ADVUP=''}};
+  i.click()}
+let ADVURL='';
+function dlgAdv(id){const x=S.adv.find(v=>v.id===id);if(!x)return;
+  open(`<div data-adv="${x.id}"><h2>Advertência</h2><p class="mut" style="margin:0 0 12px">${esc(x.nome)} · ${br(x.data)} ${advTagSt(x)}</p></div>${x.anexo?'<div id="advia"><p class="mut">Abrindo a via assinada…</p></div>':`<div class="recwrap">${advDoc(x)}</div>`}
+  <div class="acts"><button class="btn ghost" data-act="close">Fechar</button>${x.anexo?`<button class="btn ghost" data-act="advanx" data-id="${id}" data-edit>Trocar arquivo</button>`:''}<button class="btn${x.anexo?'':' ghost'}" data-act="advprint" data-id="${id}">Imprimir ${x.anexo?'modelo':'ou salvar em PDF'}</button>${x.anexo?'':`<button class="btn" data-act="advanx" data-id="${id}" data-edit>Anexar assinada</button>`}</div>`);
+  if(!x.anexo)return;const cam=x.anexo.cam,alvo=dlg.querySelector('#advia');
+  NUV.anx.abrir(cam).then(b=>{if(!alvo.isConnected)return;if(ADVURL)URL.revokeObjectURL(ADVURL);ADVURL=URL.createObjectURL(b);
+    alvo.innerHTML=(x.anexo.tipo==='application/pdf'?`<iframe class="adpdf" src="${ADVURL}" title="Via assinada"></iframe>`:`<img class="adimg" src="${ADVURL}" alt="Via assinada">`)+`<p style="margin:8px 0 0"><a href="${ADVURL}" target="_blank" rel="noopener">Abrir em outra aba</a></p>`},
+   e=>{if(alvo.isConnected)alvo.innerHTML=`<p class="hxav">Não foi possível abrir a via assinada. ${esc((e&&e.message)||'')}</p>`})}
+function dlgAdvHist(fid){const xs=advDe(fid);if(!xs.length)return;const f=S.func.find(x=>x.id===fid)||xs[0];
+  open(`<h2>Histórico de advertências</h2><p class="mut" style="margin:0 0 6px">${esc(f.nome)} · ${advN(xs.length)}</p>${advLista(fid)}<div class="acts"><button class="btn" data-act="close">Fechar</button></div>`)}
+function imprimePrx(html){const px=$('#prx');px.innerHTML=html;document.body.classList.add('prx');
+  const fim=()=>{document.body.classList.remove('prx');px.innerHTML='';removeEventListener('afterprint',fim)};addEventListener('afterprint',fim);
+  try{window.print()}catch(err){}setTimeout(()=>{if(!matchMedia('print').matches&&document.body.classList.contains('prx'))fim()},1500)}
+function advIn(t,muda){const A=UI.adv,k={adf:'f',add:'d',admo:"m",adn:'n',adc:'c',adcid:'cid'}[t.id];if(!k||!A||!main.contains(t))return;A[k]=t.value;
+  if(muda&&k==='f'){const f=S.func.find(x=>x.id===A.f);A.c=f&&f.cpf||'';render()}
+  else if(muda&&k==='m'){render();const n=$('#adn');if(n)n.focus()}
+  else advUpd()}
+main.addEventListener('input',e=>{if(e.target.tagName!=='SELECT')advIn(e.target)});
+main.addEventListener('change',e=>advIn(e.target,true));
+
 /* ---------- backup e recuperação ---------- */
 const momF=(t,seg=true)=>{const d=new Date(t);return br(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+(seg?':'+pad(d.getSeconds()):'')};
 const momL=t=>{const d=new Date(t);return d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
@@ -1314,7 +1460,7 @@ async function dlgBk(id){
   let a,b;try{[a,b]=await Promise.all([NUV.bk.ler(r.id),NUV.bk.agora()])}catch(e){if(dlgBk.n===meu){close();toast('Não foi possível abrir o backup. '+bkErro(e))}return}
   if(dlgBk.n!==meu||!ov.classList.contains('open'))return;
   const L=(o,k)=>Array.isArray(o.S[k])?o.S[k]:[],at=o=>L(o,'func').filter(f=>f.status==='ativo');
-  const conta=o=>[['Lojas',L(o,'lojas').length],['Setores',L(o,'setores').length],['Colaboradores ativos',at(o).length],['Desligados',L(o,'func').length-at(o).length],['Candidatos',L(o,'cand').length],['Horas extras lançadas',L(o,'hx').length],['Ajustes na escala',L(o,'ajustes').length],['Escalas finalizadas',L(o,'versoes').length],['Escalas no celular',o.publicadas.length],['Divergências',o.divergencias.length],['Acessos',o.acessos.length]];
+  const conta=o=>[['Lojas',L(o,'lojas').length],['Setores',L(o,'setores').length],['Colaboradores ativos',at(o).length],['Desligados',L(o,'func').length-at(o).length],['Candidatos',L(o,'cand').length],['Horas extras lançadas',L(o,'hx').length],['Advertências',L(o,'adv').length],['Ajustes na escala',L(o,'ajustes').length],['Escalas finalizadas',L(o,'versoes').length],['Escalas no celular',o.publicadas.length],['Divergências',o.divergencias.length],['Acessos',o.acessos.length]];
   const ca=conta(a),cb=conta(b);
   const dif=(x,y,k)=>{const s=new Set(y.map(k));return x.filter(i=>!s.has(k(i)))};
   const fv=dif(at(a),at(b),f=>f.id),fs=dif(at(b),at(a),f=>f.id),av=dif(a.acessos,b.acessos,x=>x.email),as=dif(b.acessos,a.acessos,x=>x.email).filter(x=>x.email!==b.eu);
@@ -1349,8 +1495,8 @@ async function bkImportar(f){try{await NUV.bk.importar(f);BK.rows=null;close();i
 /* ---------- navegação e eventos ---------- */
 const ROUTES=Object.keys(V);
 // Telas que só abrem com uma loja escolhida (título enquanto não há escolha)
-const LJ_T={painel:'Painel',escala:'Escala do mês',relatorio:'Remanejamentos e cobertura',entrega:'Visualizar impressão',divergencias:'Divergências na escala',horasextras:'Horas extras',candidatos:'Candidatos',funcionarios:'Colaboradores',quarentena:'Desligados (quarentena)',setores:'Setores',organograma:'Organograma'};
-const LJ_REDE=['horarios','feriados']; // mostram a rede toda enquanto não há loja escolhida
+const LJ_T={painel:'Painel',escala:'Escala do mês',relatorio:'Remanejamentos e cobertura',entrega:'Visualizar impressão',divergencias:'Divergências na escala',horasextras:'Horas extras',advertencias:'Advertências',funcionarios:'Colaboradores',quarentena:'Desligados (quarentena)',setores:'Setores',organograma:'Organograma'};
+const LJ_REDE=['horarios','feriados','candidatos']; // mostram a rede toda enquanto não há loja escolhida
 function selLj(id,v,todas,vazio){return `<select id="${id}">${visLojas().length>1?`<option value="">${vazio||'Escolha a loja'}</option>${todas?`<option value="all"${v==='all'?' selected':''}>Todas as lojas</option>`:''}`:''}${visLojas().map(l=>`<option value="${l.id}"${l.id===v?' selected':''}>${esc(l.nome)}</option>`).join('')}</select>`}
 function semLoja(){return '<div class="vazio esc"><p>Escolha a loja para ver os dados.</p></div>'}
 // Relatórios com filtro próprio: a loja vem da tela de onde se chegou ou fica por escolher
@@ -1365,7 +1511,7 @@ function render(){
   if(UI.setor&&!setor(UI.setor))UI.setor='';
   {const vl=visLojas();if(vl.length===1)S.loja=vl[0].id;else if(!vl.some(l=>l.id===S.loja))S.loja=''}
   document.querySelectorAll('#tabs a').forEach(a=>{const x=a.getAttribute('href').slice(1);if(x!=='entrega')a.hidden=!rOk(x)});document.querySelectorAll('#tabs .grp').forEach(g=>{g.hidden=![...g.querySelectorAll('.sub a')].some(a=>!a.hidden)});
-  if(!rOk(r)){const alt=S.lojas.length?['painel','escala','relatorio','experiencia','divergencias','horasextras','horaspagas','candidatos','funcionarios','lojas','setores','horarios','organograma','feriados'].find(rOk):rOk('lojas')&&'lojas';
+  if(!rOk(r)){const alt=S.lojas.length?['painel','escala','relatorio','experiencia','divergencias','horasextras','horaspagas','advertencias','candidatos','funcionarios','lojas','setores','horarios','organograma','feriados'].find(rOk):rOk('lojas')&&'lojas';
     if(alt){location.hash=alt;return}main.innerHTML='<div class="vazio"><h2>Sem telas liberadas</h2><p>O seu perfil ainda não tem nenhuma tela liberada. Fale com a Gerência de RH.</p></div>';return}
   if(!S.lojas.length&&!['lojas','perfis','backup'].includes(r)){location.hash='lojas';return}
   const rr=r==='quarentena'?'funcionarios':r;document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+rr));
@@ -1423,7 +1569,9 @@ document.addEventListener('change',e=>{if(!['impfile','impfile2','bkfile'].inclu
     S=x;norm();nvUsuarios();novoInicio();S.hist=S.hist||[];S.hist.unshift(hE('Carregou a cópia de dados '+fl.name));let gravou=true;try{localStorage.setItem('kostta-rh-v1',JSON.stringify(S))}catch(err){gravou=false}persist();VER++;close();location.hash=S.lojas.length?'painel':'lojas';render();
     toast(gravou?'Cópia carregada.':'Cópia carregada. Atenção: este navegador não deixou guardar os dados neste computador; ao fechar, carregue a cópia de novo.')},
    ()=>erro('O navegador não conseguiu ler o arquivo. Copie a cópia para uma pasta do computador (ex.: Documentos) e tente de novo.'))});
-dlg.addEventListener('change',e=>{if(e.target.id==='bkac')$('#bkacl').hidden=!e.target.checked;if(e.target.id==='ljall'&&!e.target.checked)dlg.querySelectorAll('[data-lj]').forEach(x=>x.checked=false);if(['nv','lj','ljall'].includes(e.target.id)&&dlg.querySelector('#wfu'))usrCampos();if(e.target.id==='set'&&dlg.querySelector('#hsem')){for(const [k,w] of [['hsem','sem'],['hdom','dom']]){const o=dlg.querySelector('#'+k);o.outerHTML=selHor(k,e.target.value,'',w)}}});
+dlg.addEventListener('change',e=>{if(e.target.id==='er'&&dlg.querySelector('#wteste'))dlg.querySelector('#wteste').hidden=e.target.value!=='Aprovado';
+  if(e.target.id==='tloj'||e.target.id==='cloj'){const o=dlg.querySelector(e.target.id==='tloj'?'#tset':'#set'),l=e.target.value;if(l){const v=setIgual(l,o.value);o.innerHTML=setDe(l).map(s=>`<option value="${s.id}"${s.id===v?' selected':''}>${esc(s.nome)}</option>`).join('')}}
+  if(e.target.id==='bkac')$('#bkacl').hidden=!e.target.checked;if(e.target.id==='ljall'&&!e.target.checked)dlg.querySelectorAll('[data-lj]').forEach(x=>x.checked=false);if(['nv','lj','ljall'].includes(e.target.id)&&dlg.querySelector('#wfu'))usrCampos();if(e.target.id==='set'&&dlg.querySelector('#hsem')){for(const [k,w] of [['hsem','sem'],['hdom','dom']]){const o=dlg.querySelector('#'+k);o.outerHTML=selHor(k,e.target.value,'',w)}}});
 dlg.addEventListener('input',e=>{if(e.target.id==='ztxt'){dlg.querySelectorAll('#zbtn').forEach(a=>{a.href=zapLink(e.target.value)});dlg.querySelectorAll('a[data-zap]').forEach(a=>{const u=new URL(a.href);a.href=zapLink(e.target.value,u.pathname.slice(1))})}if(e.target.id==='adm'&&dlg.querySelector('#expvenc')&&e.target.value)dlg.querySelector('#expvenc').textContent='Vencimentos pela admissão: '+EXP_P.map(p=>p+' dias em '+br(addD(parse(e.target.value),p-1))).join(', ')+'. O aviso aparece 5 dias antes de cada um.'});
 main.addEventListener('input',e=>{if(['hxi','hxe','hxo'].includes(e.target.id))hxIn(e.target)});
 main.addEventListener('input',e=>{if(e.target.id==='busca'){UI.busca=e.target.value;const p=e.target.selectionStart;render();const b=$('#busca');b.focus();b.setSelectionRange(p,p)}});
@@ -1467,6 +1615,10 @@ document.addEventListener('click',e=>{
   else if(a==='zapopen'){S.hist.unshift(hE('Abriu o WhatsApp para notificar: '+dlg.querySelector('h2').textContent));save()}
   else if(a==='zapcopy'){navigator.clipboard.writeText($('#ztxt').value).then(()=>toast('Mensagem copiada.'),()=>toast('Não foi possível copiar neste navegador.'))}
   else if(a==='cand')dlgCand(id);
+  else if(a==='advst'){UI.advSt=b.dataset.v;render()}
+  else if(a==='advver'&&pode('adv_ver'))dlgAdv(id);
+  else if(a==='advhist'&&pode('adv_ver'))dlgAdvHist(id);
+  else if(a==='advprint'&&pode('adv_ver')){const x=S.adv.find(v=>v.id===id);if(x)imprimePrx(advDoc(x))}
   else if(ro){if(a==='cell')toast(MQ.matches?'No celular a escala é só para consulta. Ajuste pelo computador.':'O seu perfil não tem permissão para ajustar a escala.')}
   else if(a==='voltar'){if(UNDO.length){restaurar(UNDO.pop());DIRTY--;if(!DIRTY)SNAP=null;render();toast('Voltou um passo.')}}
   else if(a==='descartar'){if(SNAP){restaurar(SNAP);UNDO=[];DIRTY=0;SNAP=null;render();toast('Alterações não salvas foram desfeitas.')}}
@@ -1485,6 +1637,12 @@ document.addEventListener('click',e=>{
   else if(a==='hxdel'){const x=S.hx.find(v=>v.id===id);if(!x)return;
     open(`<h2>Excluir lançamento</h2><p>${esc(x.nome)} · ${br(x.data)} · ${x.ini} às ${x.fim} · ${HXP[x.padrao].nome} · <b>${moeda(x.valor)}</b></p>${x.rec?`<p class="hxav">O recibo destas horas já foi impresso em ${br(x.rec)}.</p>`:''}<p class="mut">A exclusão fica registrada no histórico.</p>${acts('','Excluir')}`);
     onOk=()=>{S.hx=S.hx.filter(v=>v.id!==id);log(`Excluiu o lançamento de horas de ${x.nome} em ${br(x.data)} (${x.ini} às ${x.fim}, ${moeda(x.valor)})`);return true}}
+  else if(a==='advgerar')advGerar();
+  else if(a==='advanx')advAnexar(id);
+  else if(a==='advmotdel'){const m=UI.adv.m;if(!m||m==='+'||!confirma(b,'Confirmar: tirar da lista'))return;S.advMot=S.advMot.filter(x=>x!==m);UI.adv.m='';log(`Tirou da lista o motivo de advertência "${m}"`);render()}
+  else if(a==='advdel'){const x=S.adv.find(v=>v.id===id);if(!x||x.st==='aplic')return;
+    open(`<h2>Excluir advertência</h2><p>${esc(x.nome)} · ${br(x.data)} · <b>${esc(x.motivo)}</b></p>${acts('','Excluir')}`);
+    onOk=()=>{S.adv=S.adv.filter(v=>v.id!==id);log(`Excluiu a advertência pendente de ${x.nome} de ${br(x.data)} (${x.motivo})`);return true}}
   else if(a==='hxrec')dlgRecibo(id,b.dataset.ini,b.dataset.fim);
   else if(a==='dglanc')dlgDg();
   else if(a==='dgrec')dlgReciboDg(id,b.dataset.ini,b.dataset.fim);
@@ -1503,8 +1661,9 @@ document.addEventListener('click',e=>{
   else if(a==='divloja'){if(S.lojas.some(l=>l.id===id))S.loja=id;UI.setor='';UI.fsetor='';location.hash='divergencias';render()}
   else if(a==='divver'){const x=divsLoja().find(v=>v.id===id);if(x){close();const d=parse(x.dia);UI.per=null;UI.mes=new Date(d.getFullYear(),d.getMonth(),1);UI.setor=x.setor_id;UI.dia=x.dia;UI.voltaDiv=x.id;location.hash='escala';render()}}
   else if(a==='divvolta'){const vid=UI.voltaDiv;UI.voltaDiv=null;location.hash='divergencias';render();if(vid&&divsLoja().some(v=>v.id===vid&&v.status==='aberta'))dlgDivRes(vid)}
-  else if(a==='addent'){const c=S.cand.find(x=>x.id===id);c.ent.push({data:val('ed'),tipo:val('et'),quem:val('eq'),nota:+val('en'),res:val('er'),parecer:val('ep')});if(val('er')==='Aprovado')c.etapa='Aprovado';else if(val('er')==='Reprovado')c.etapa='Reprovado';else if(val('et')==='Entrevista gestor'||val('er')==='Segue para o gestor')c.etapa=c.etapa==='Triagem'||c.etapa==='Entrevista RH'?'Entrevista gestor':c.etapa;log(`Registrou ${val('et').toLowerCase()} de ${c.nome}`);save();dlgCand(id);render();toast('Entrevista registrada.')}
-  else if(a==='admitir'){const c=S.cand.find(x=>x.id===id);close();dlgFunc(null,{nome:c.nome,setorId:c.setorId,tSem:c.turno,tDom:c.turno,cand:c.id,adm:TK,exp:{d30:'pendente',d60:'pendente',d90:'pendente',hist:[]}})}
+  else if(['cteste','capto','cnapto','casoag','casolib','casodes'].includes(a)&&!ro)candAcao(a,id);
+  else if(a==='addent'){const c=S.cand.find(x=>x.id===id),tst=val('er')==='Aprovado'&&dlg.querySelector('#wteste')&&val('tloj');if(tst&&!val('tini')){$('#err').textContent='Informe a data de início do teste.';return}c.ent.push({data:val('ed'),tipo:val('et'),quem:val('eq'),nota:+val('en'),res:val('er'),parecer:val('ep')});if(val('er')==='Aprovado'){if(etN(c.etapa)<4||c.etapa==='Reprovado'){c.etapa='Aprovado';delete c.teste;delete c.aso;if(tst)iniTeste(c)}}else if(val('er')==='Reprovado')c.etapa='Reprovado';else if(val('et')==='Entrevista gestor'||val('er')==='Segue para o gestor')c.etapa=c.etapa==='Triagem'||c.etapa==='Entrevista RH'?'Entrevista gestor':c.etapa;logC(c,`Registrou ${val('et').toLowerCase()} de ${c.nome}`);save();dlgCand(id);render();toast('Entrevista registrada.')}
+  else if(a==='admitir'){const c=S.cand.find(x=>x.id===id);close();if(S.loja!==c.lojaId){S.loja=c.lojaId;UI.fsetor='';render()}dlgFunc(null,{nome:c.nome,setorId:c.setorId,tSem:c.turno,tDom:c.turno,cand:c.id,adm:TK,exp:{d30:'pendente',d60:'pendente',d90:'pendente',hist:[]}})}
   else if(a==='apsug'){const sg=SUGS[+b.dataset.i];if(sg){antes();aplicar(sg);save();close();APL={txt:sg.txt,arg:GAPARG,n:UNDO.length};render();aplBar()}}
   else if(a==='apldesf'||a==='aplout'){const x=APL;APL=null;aplBar();if(x&&UNDO.length===x.n){restaurar(UNDO.pop());DIRTY--;if(!DIRTY)SNAP=null;save();render();if(a==='aplout'&&x.arg)dlgGap(...x.arg);else toast('Ajuste desfeito.')}}
   else if(a==='todas'){const ss=UI.setor?[setor(UI.setor)]:setoresL();antes();const n=aplicarTodas(ss);if(!n){UNDO.pop();DIRTY--;if(!DIRTY)SNAP=null}save();render();toast(n?`${n} ajustes aplicados. Confira os tracejados na escala.`:'Nenhuma sugestão aplicável.')}

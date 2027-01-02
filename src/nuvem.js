@@ -614,6 +614,31 @@ export const backup = {
   }
 };
 
+/* ---------- vias assinadas das advertências (011_advertencias.sql) ---------- */
+// Arquivos no Storage, em pasta privada por loja. Nunca são apagados nem trocados por cima: cada envio é um arquivo novo.
+const PASTA = 'advertencias';
+const erroAnexo = e => {
+  const m = (e && e.message) || '';
+  if (/bucket not found/i.test(m)) return new Error('O envio de arquivos ainda não foi ativado no banco de dados.');
+  if (/row-level security|unauthorized|not authorized/i.test(m)) return new Error('O banco não liberou este acesso.');
+  if (/object not found|not_found/i.test(m)) return new Error('Arquivo não encontrado ou sem acesso.');
+  if (/fetch|network/i.test(m)) return new Error('Confira a internet e tente de novo.');
+  return new Error(m || 'Tente de novo.');
+};
+export const anexos = {
+  async guardar(lojaId, advId, blob) {
+    const cam = `${lojaId}/${advId}-${Date.now()}.${blob.type === 'application/pdf' ? 'pdf' : 'jpg'}`;
+    const { error } = await sb.storage.from(PASTA).upload(cam, blob, { contentType: blob.type, upsert: false });
+    if (error) throw erroAnexo(error);
+    return cam;
+  },
+  async abrir(cam) {
+    const { data, error } = await sb.storage.from(PASTA).download(cam);
+    if (error) throw erroAnexo(error);
+    return data;
+  }
+};
+
 /* ---------- aviso no rodapé ---------- */
 function status(txt, tipo) {
   const el = document.getElementById('nv-status');
